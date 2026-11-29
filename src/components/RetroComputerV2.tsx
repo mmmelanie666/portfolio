@@ -9,6 +9,7 @@ import {
   type CaseItem,
 } from '@/data/content';
 import { handleInteractiveClickSound } from '@/utils/retroSound';
+import { reachGoal } from '@/utils/metrika';
 import {
   WinFlagIcon,
   PixelMinimizeGlyph,
@@ -460,6 +461,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
 
     audio.currentTime = 0;
     setIsNokiaPlaying(true);
+    reachGoal('nokia_call', { device: isMobile ? 'mobile' : 'desktop' });
     void audio.play().catch(() => {
       setIsNokiaPlaying(false);
     });
@@ -1034,6 +1036,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
 
   // Single-Window Rule: opening any window closes all other open windows automatically
   const openWindow = (id: WindowId) => {
+    reachGoal('window_open', { window: id });
     if (!powerOn) {
       powerOnMonitor();
     } else {
@@ -1563,6 +1566,10 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
+                                    reachGoal('case_open', {
+                                      case_id: project.id,
+                                      title: project.title,
+                                    });
                                     setPreviewCase(project);
                                   }}
                                   className="block w-full h-full p-0 border-0 bg-transparent text-left focus:outline-none"
@@ -1578,6 +1585,12 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                                   href={project.link}
                                   target="_blank"
                                   rel="noopener noreferrer"
+                                  onClick={() =>
+                                    reachGoal('case_open', {
+                                      case_id: project.id,
+                                      title: project.title,
+                                    })
+                                  }
                                   className="block w-full h-full no-underline focus:outline-none"
                                 >
                                   <img
@@ -1599,6 +1612,10 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                                     <button
                                       onClick={(e) => {
                                         e.stopPropagation();
+                                        reachGoal('case_open', {
+                                          case_id: project.id,
+                                          title: project.title,
+                                        });
                                         setPreviewCase(project);
                                       }}
                                       className="win98-btn win98-btn-default px-3 py-1.5 text-[12px] font-bold"
@@ -1610,6 +1627,12 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                                       href={project.link}
                                       target="_blank"
                                       rel="noopener noreferrer"
+                                      onClick={() =>
+                                        reachGoal('case_open', {
+                                          case_id: project.id,
+                                          title: project.title,
+                                        })
+                                      }
                                       className="win98-btn win98-btn-default px-3 py-1.5 text-[12px] font-bold no-underline"
                                     >
                                       Открыть сайт
@@ -1634,6 +1657,10 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
+                                  reachGoal('case_open', {
+                                    case_id: project.id,
+                                    title: project.title,
+                                  });
                                   setPreviewCase(project);
                                 }}
                                 className="win98-btn win98-btn-default w-full h-[34px] px-2 text-[12px] font-bold"
@@ -1645,6 +1672,12 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                                 href={project.link}
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                onClick={() =>
+                                  reachGoal('case_open', {
+                                    case_id: project.id,
+                                    title: project.title,
+                                  })
+                                }
                                 className="win98-btn win98-btn-default w-full h-[34px] px-2 text-[12px] font-bold no-underline"
                               >
                                 Открыть сайт
@@ -2842,7 +2875,10 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                       href={footerContent.telegramLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        reachGoal('cta_order_click', { source: 'mobile_cta' });
+                      }}
                       className="win98-cta-orange pointer-events-auto px-7 h-[44px] min-w-[220px] text-[13.5px] tracking-[0.04em] uppercase no-underline"
                     >
                       ЗАКАЗАТЬ САЙТ
@@ -3312,7 +3348,10 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
         {/* Yellow sticky note: top-right corner on desktop, bottom-left bezel on monitor-only adaptive */}
         <button
           type="button"
-          onClick={() => setStickyZoomed(true)}
+          onClick={() => {
+            reachGoal('sticky_note_open');
+            setStickyZoomed(true);
+          }}
           aria-label="Увеличить стикер: сайты для бизнеса с продуманной структурой и визуалом"
           title="Нажмите, чтобы приблизить стикер"
           style={
@@ -3425,6 +3464,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
           href={footerContent.telegramLink}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => reachGoal('cta_order_click', { source: 'desktop_cta' })}
           style={{
             left: '43.8981%',
             top: '68.3121%',
