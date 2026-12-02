@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script>
+    // страница живёт в подпапке (/granat/): без слэша на конце относительные пути к файлам ломаются
+    (function (l) {
+      if (!/\/$|\.html$/.test(l.pathname)) l.replace(l.pathname + '/' + l.search + l.hash);
+    })(location);
+  </script>
+  <title>Почисти гранат</title>
+  <meta name="description" content="Разрежь гранат ножом, почисти его и найди в зёрнышке предсказание на день.">
+  <meta name="theme-color" content="#213b6c">
+  <link rel="icon" type="image/webp" href="assets/seed-1.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="carpet">
+    <div class="stage" id="stage">
+
+      <!-- целый гранат + линия разреза -->
+      <div class="pom" id="pomWhole">
+        <div class="pom__inner">
+          <img src="assets/pom-whole.webp" alt="Гранат" draggable="false">
+          <svg class="cut-svg" viewBox="0 0 686 741" preserveAspectRatio="none" aria-hidden="true">
+            <polyline class="cut-white" id="cutWhite" />
+            <polyline class="cut-gap" id="cutGap" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- две половинки после разреза -->
+      <div class="pom pom--cut" id="cutL">
+        <div class="pom__inner">
+          <img src="assets/pom-whole.webp" alt="" draggable="false">
+          <svg class="cut-svg" viewBox="0 0 686 741" preserveAspectRatio="none" aria-hidden="true"><polyline class="cut-edge" /></svg>
+        </div>
+      </div>
+      <div class="pom pom--cut" id="cutR">
+        <div class="pom__inner">
+          <img src="assets/pom-whole.webp" alt="" draggable="false">
+          <svg class="cut-svg" viewBox="0 0 686 741" preserveAspectRatio="none" aria-hidden="true"><polyline class="cut-edge" /></svg>
+        </div>
+      </div>
+
+      <!-- раскрытые половинки с зёрнами -->
+      <div class="pom pom--open" id="openL"><div class="pom__inner"><img src="assets/pom-half-left.webp" alt="Половинка граната" draggable="false"></div></div>
+      <div class="pom pom--open" id="openR"><div class="pom__inner"><img src="assets/pom-half-right.webp" alt="Половинка граната" draggable="false"></div></div>
+
+      <canvas class="seeds" id="seeds"></canvas>
+
+      <button class="btn" id="startBtn" type="button">Почистить гранат</button>
+      <button class="btn btn--again is-hidden" id="againBtn" type="button">Ещё гранат</button>
+
+      <!-- предсказание из гранатинки -->
+      <div class="fortune" id="fortune" aria-live="polite">
+        <div class="fortune__card">
+          <img class="fortune__seed" id="fortuneSeed" alt="">
+          <p class="fortune__label">Предсказание на день</p>
+          <p class="fortune__text" id="fortuneText"></p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- прелоадер -->
+  <div class="loader" id="loader">
+    <div class="loader__panel loader__panel--l"></div>
+    <div class="loader__panel loader__panel--r"></div>
+    <div class="loader__box loader__icons" id="loaderIcons"></div>
+    <div class="loader__box loader__half loader__half--l"><img alt="" id="halfL"></div>
+    <div class="loader__box loader__half loader__half--r"><img alt="" id="halfR"></div>
+  </div>
+
+  <!-- нож вместо курсора -->
+  <div class="knife" id="knife" aria-hidden="true"><img src="assets/knife.webp" alt=""></div>
+
+  <script src="assets/halves-data.js"></script>
+  <script src="assets/fortunes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

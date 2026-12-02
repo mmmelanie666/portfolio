@@ -1,0 +1,267 @@
+:root {
+  --blue: #213b6c;
+  --beige: #dab388;
+  --beige-hover: #e6c49d;
+  --green-text: #144d03;
+  --green: #316c1f;
+  --frame: clamp(26px, 4.2vw, 66px);
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-split: cubic-bezier(.77, 0, .18, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after { cursor: none !important; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: #5c0f12;
+}
+
+body {
+  font-family: 'Roboto Condensed', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+img { -webkit-user-drag: none; }
+
+/* ---------- ковёр-рамка ---------- */
+.carpet {
+  position: fixed;
+  inset: 0;
+  border-style: solid;
+  border-width: var(--frame);
+  border-image: url('assets/frame.webp') 118 116 117 116 round;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--blue);
+}
+
+/* лёгкий узор ковра поверх синего */
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url('assets/pattern.jpg') center / cover no-repeat;
+  opacity: .05;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+/* ---------- гранат ---------- */
+.pom {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.pom__inner { position: relative; width: 100%; height: 100%; }
+.pom img { display: block; width: 100%; height: 100%; }
+
+
+.pom--cut, .pom--open { opacity: 0; }
+
+.cut-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  /* линия разреза видна только по силуэту граната */
+  -webkit-mask: url('assets/pom-whole.webp') 0 0 / 100% 100% no-repeat;
+          mask: url('assets/pom-whole.webp') 0 0 / 100% 100% no-repeat;
+}
+
+.cut-svg polyline { fill: none; stroke-linejoin: miter; stroke-linecap: butt; }
+.cut-white { stroke: #fff8ef; }
+.cut-gap   { stroke: var(--blue); }
+.cut-edge  { stroke: #fff8ef; }
+/* раскрытые половинки рисуются в canvas */
+.half-canvas { display: block; width: 100%; height: 100%; }
+
+/* ---------- зёрна ---------- */
+.seeds {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity .6s;
+}
+.seeds.is-faded { opacity: 0; }
+
+/* ---------- кнопки ---------- */
+.btn {
+  position: absolute;
+  left: 50%;
+  top: 85%;
+  transform: translate(-50%, -50%);
+  width: clamp(230px, 27%, 380px);
+  height: clamp(48px, 10%, 66px);
+  border: 0;
+  border-radius: 26px;
+  background: var(--beige);
+  color: var(--green-text);
+  font: inherit;
+  font-weight: 800;
+  font-size: clamp(16px, 1.55vw, 22px);
+  letter-spacing: .01em;
+  text-transform: uppercase;
+  transition: transform .35s var(--ease-out), background-color .25s, opacity .4s;
+  z-index: 5;
+}
+.btn:hover { background: var(--beige-hover); transform: translate(-50%, -50%) scale(1.04); }
+.btn:active { transform: translate(-50%, -50%) scale(.97); }
+.btn.is-hidden { opacity: 0; pointer-events: none; transform: translate(-50%, -20%); }
+.btn--again { top: 14%; }
+
+/* ---------- предсказание ---------- */
+.fortune {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(14, 24, 50, .55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .35s;
+}
+.fortune.is-open { opacity: 1; pointer-events: auto; }
+
+.fortune__card {
+  width: min(440px, 84%);
+  padding: clamp(20px, 3vh, 30px) clamp(22px, 3vw, 40px) clamp(26px, 4vh, 40px);
+  border-radius: 26px;
+  background: var(--beige);
+  color: var(--green-text);
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+  transform: translateY(18px) scale(.96);
+  transition: transform .45s var(--ease-out);
+}
+.fortune.is-open .fortune__card { transform: none; }
+
+.fortune__seed {
+  display: block;
+  width: clamp(64px, 9vh, 92px);
+  height: clamp(64px, 9vh, 92px);
+  margin: 0 auto 12px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 8px rgba(80, 0, 0, .35));
+}
+.fortune__seed.is-waiting { visibility: hidden; }
+
+.fortune__label {
+  font-size: clamp(11px, 1vw, 13px);
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  opacity: .7;
+  margin-bottom: 10px;
+}
+.fortune__text {
+  font-size: clamp(19px, 1.9vw, 27px);
+  font-weight: 800;
+  line-height: 1.22;
+}
+
+.flying-seed {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 21;
+  pointer-events: none;
+  object-fit: contain;
+}
+
+/* ---------- прелоадер ---------- */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: auto;
+}
+.loader.is-gone { display: none; }
+
+.loader__panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.2%;
+  transition: transform 1.15s var(--ease-split);
+}
+.loader__panel--l { left: 0;  background: var(--green); }
+.loader__panel--r { right: 0; background: var(--green); }
+
+.loader__box {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(13.5vh, 21vw);
+  height: min(13.5vh, 21vw);
+  margin: calc(min(13.5vh, 21vw) / -2) 0 0 calc(min(13.5vh, 21vw) / -2);
+}
+
+.loader__icons img,
+.loader__half img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.loader__icons img { opacity: 0; }
+.loader__icons img.is-on { opacity: 1; animation: pop .18s var(--ease-out); }
+
+@keyframes pop { from { transform: scale(.92); } to { transform: scale(1); } }
+
+.loader__half { opacity: 0; transition: transform 1.15s var(--ease-split); }
+.loader__half--l img { clip-path: inset(-5% 50% -5% -5%); }
+.loader__half--r img { clip-path: inset(-5% -5% -5% 50%); }
+
+.loader.is-cut .loader__icons { visibility: hidden; }
+.loader.is-cut .loader__half { opacity: 1; }
+
+.loader.is-open .loader__panel--l { transform: translateX(-101%); }
+.loader.is-open .loader__panel--r { transform: translateX(101%); }
+.loader.is-open .loader__half--l { transform: translateX(-52vw) rotate(-16deg); }
+.loader.is-open .loader__half--r { transform: translateX(52vw) rotate(16deg); }
+.loader.is-open { pointer-events: none; }
+
+/* ---------- нож ---------- */
+.knife {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: clamp(120px, 13vw, 200px);
+  z-index: 1000;
+  pointer-events: none;
+  will-change: transform;
+  filter: drop-shadow(5px 10px 10px rgba(0, 0, 0, .35));
+  transform: translate(-300px, -300px);
+}
+.knife img {
+  display: block;
+  width: 100%;
+  transform-origin: 90% 85%;
+}
+.knife.is-chop img { animation: chop .2s ease-out; }
+
+@keyframes chop {
+  0%   { transform: rotate(0deg); }
+  40%  { transform: rotate(-14deg) translate(-2%, 6%); }
+  100% { transform: rotate(0deg); }
+}
+
