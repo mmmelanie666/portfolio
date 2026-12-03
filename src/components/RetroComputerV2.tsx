@@ -502,6 +502,15 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [stickyZoomed]);
 
+  useEffect(() => {
+    if (!previewCase) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPreviewCase(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewCase]);
+
   // Site asset preloader with smooth 20-segment green terminal progress
   useEffect(() => {
     let cancelled = false;
@@ -1526,72 +1535,47 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
             <div
               className={`${bodyGrowClass} flex flex-col p-2.5 gap-2 overflow-hidden bg-[#c0c0c0] text-[#000000]`}
             >
-              {previewCase ? (
-                <div className="flex items-center justify-between gap-2 shrink-0">
-                  <span className="font-bold text-[13px] truncate text-[#000000]">
-                    {previewCase.title}
-                  </span>
+              <div
+                className={`${
+                  mobile
+                    ? 'grid grid-cols-2 gap-2 pb-1'
+                    : 'flex items-center gap-1.5 pb-0.5'
+                } shrink-0`}
+              >
+                {(
+                  [
+                    { id: 'all', label: 'Все кейсы' },
+                    { id: 'ai', label: 'Кейсы с AI' },
+                  ] as const
+                ).map((tab) => (
                   <button
-                    onClick={() => setPreviewCase(null)}
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setCasesCategory(tab.id);
+                      reachGoal('cases_category', { category: tab.id });
+                    }}
                     className={`win98-btn ${
-                      mobile
-                        ? 'h-[34px] px-3.5 text-[13px]'
-                        : 'px-3 py-0.5 text-[12.5px]'
-                    } shrink-0`}
+                      mobile ? 'h-[34px] px-2 text-[13px]' : 'px-2.5 py-0.5 text-[12px]'
+                    } whitespace-nowrap ${
+                      casesCategory === tab.id
+                        ? mobile
+                          ? 'is-pressed text-[#000080] font-bold'
+                          : 'is-pressed font-bold'
+                        : ''
+                    }`}
                   >
-                    &lt;- Назад
+                    {tab.label}
                   </button>
-                </div>
-              ) : (
-                <div
-                  className={`${
-                    mobile
-                      ? 'grid grid-cols-2 gap-2 pb-1'
-                      : 'flex items-center gap-1.5 pb-0.5'
-                  } shrink-0`}
-                >
-                  {(
-                    [
-                      { id: 'all', label: 'Все кейсы' },
-                      { id: 'ai', label: 'Кейсы с AI' },
-                    ] as const
-                  ).map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => {
-                        setCasesCategory(tab.id);
-                        reachGoal('cases_category', { category: tab.id });
-                      }}
-                      className={`win98-btn ${
-                        mobile ? 'h-[34px] px-2 text-[13px]' : 'px-2.5 py-0.5 text-[12px]'
-                      } whitespace-nowrap ${
-                        casesCategory === tab.id
-                          ? mobile
-                            ? 'is-pressed text-[#000080] font-bold'
-                            : 'is-pressed font-bold'
-                          : ''
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
-              )}
+                ))}
+              </div>
 
               <div className={`${bodyGrowClass} overflow-y-auto retro-scrollbar pr-0.5`}>
-                {previewCase ? (
-                  <img
-                    src={previewCase.fullImage || previewCase.v2Image || previewCase.image}
-                    alt={previewCase.title}
-                    className="w-full h-auto block"
-                  />
-                ) : (
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {(casesCategory === 'ai'
-                      ? cases.filter((project) => project.isAi)
-                      : cases
-                    ).map((project) => {
+                <div className="grid grid-cols-2 gap-2.5">
+                  {(casesCategory === 'ai'
+                    ? cases.filter((project) => project.isAi)
+                    : cases
+                  ).map((project) => {
                       const cardImage = project.v2Image || project.image;
                       return (
                         <div
@@ -1725,8 +1709,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                         </div>
                       );
                     })}
-                  </div>
-                )}
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-2 shrink-0">
@@ -3616,6 +3599,86 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
             onClick={() => setStickyZoomed(false)}
             className="w-[min(86vw,460px)] max-h-[82vh] h-auto object-contain select-none sticky-zoom-in cursor-pointer"
           />
+        </div>
+      )}
+
+      {/* ============================================================
+          FULL-VIEWPORT WIN98 MOCKUP VIEWER (CASES WITHOUT EXTERNAL URL)
+      ============================================================ */}
+      {previewCase && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Макет сайта: ${previewCase.title}`}
+          onClick={() => setPreviewCase(null)}
+          className="fixed inset-0 z-[1050] bg-black/72 backdrop-blur-[3px] flex items-center justify-center p-2 sm:p-5 md:p-7 win98-root sticky-backdrop-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[1040px] h-[94dvh] sm:h-[92vh] win98-outset p-[3px] flex flex-col shadow-[0_18px_48px_rgba(0,0,0,0.65)]"
+          >
+            {/* Titlebar */}
+            <div className="bg-gradient-to-r from-[#000080] to-[#1084d0] text-white px-2.5 py-1.5 flex items-center justify-between gap-2 shrink-0 select-none">
+              <span className="flex items-center gap-2 min-w-0">
+                <img
+                  src="/images/win98/folder.png?v=motif2"
+                  alt=""
+                  className="w-[16px] h-[16px] win98-pixelated shrink-0"
+                />
+                <span className="font-bold text-[13px] truncate">
+                  {previewCase.title} — Просмотр макета
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewCase(null)}
+                aria-label="Закрыть просмотр макета"
+                title="Закрыть"
+                className="win98-btn win98-mine-cell w-[24px] h-[22px] sm:w-[22px] sm:h-[20px] p-0 shrink-0"
+              >
+                <PixelCloseGlyph size={isMobile ? 12 : 10} />
+              </button>
+            </div>
+
+            {/* Scrollable Full-Width Mockup Body */}
+            <div className="flex-1 min-h-0 mt-[3px] win98-sunken bg-[#1a1a1a] overflow-y-auto retro-scrollbar">
+              <img
+                src={previewCase.fullImage || previewCase.v2Image || previewCase.image}
+                alt={previewCase.title}
+                className="w-full h-auto block"
+              />
+            </div>
+
+            {/* Bottom Action Bar */}
+            <div className="flex items-center justify-between gap-2 pt-2 px-1 pb-0.5 shrink-0 flex-wrap">
+              <a
+                href={previewCase.fullImage || previewCase.v2Image || previewCase.image}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="win98-btn px-3 h-[30px] text-[12.5px] no-underline"
+              >
+                Открыть в новой вкладке ↗
+              </a>
+              <div className="flex items-center gap-2">
+                <a
+                  href={footerContent.telegramLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => reachGoal('cta_order_click', { source: 'mockup_viewer' })}
+                  className="win98-btn px-3.5 h-[30px] text-[12.5px] font-bold no-underline"
+                >
+                  Связаться
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewCase(null)}
+                  className="win98-btn win98-btn-default px-4 h-[30px] text-[12.5px] font-bold"
+                >
+                  Закрыть
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
