@@ -6,6 +6,10 @@ import { X, ExternalLink } from 'lucide-react';
 
 export const Cases: React.FC = () => {
   const [selectedCase, setSelectedCase] = useState<CaseItem | null>(null);
+  const [activeCategory, setActiveCategory] = useState<'all' | 'ai'>('all');
+
+  const visibleCases =
+    activeCategory === 'ai' ? cases.filter((item) => item.isAi) : cases;
 
   // Блокируем скролл страницы, когда открыта модалка с макетом
   useEffect(() => {
@@ -43,16 +47,40 @@ export const Cases: React.FC = () => {
 
       <div className="w-full max-w-[1920px] mx-auto px-5 min-[600px]:px-[25px] lg:max-[1399px]:!px-[50px] min-[1400px]:px-[60px] relative z-10">
         
-        {/* Заголовок: строго единый отступ снизу */}
-        <div className="flex justify-start min-[744px]:justify-end mb-[24px] min-[744px]:mb-[36px] min-[1400px]:mb-[48px]">
-          <SectionTitle delay={0.15} className="text-left min-[744px]:text-right whitespace-nowrap">
+        {/* Заголовок + категории: строго единый отступ снизу */}
+        <div className="flex flex-col min-[744px]:flex-row min-[744px]:items-end min-[744px]:justify-between gap-4 mb-[24px] min-[744px]:mb-[36px] min-[1400px]:mb-[48px]">
+          <div className="flex items-center gap-2.5 order-2 min-[744px]:order-1">
+            {(
+              [
+                { id: 'all', label: 'Все кейсы' },
+                { id: 'ai', label: 'Кейсы с AI' },
+              ] as const
+            ).map((tab) => {
+              const isActive = activeCategory === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveCategory(tab.id)}
+                  className={`px-5 py-2.5 rounded-full text-[14px] min-[744px]:text-[15px] font-medium transition-colors border cursor-pointer ${
+                    isActive
+                      ? 'bg-[#FA7250] text-white border-[#FA7250]'
+                      : 'bg-[#FEF9F4] text-[#4E1A11] border-[#FA7250]/35 hover:border-[#FA7250]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+          <SectionTitle delay={0.15} className="order-1 min-[744px]:order-2 text-left min-[744px]:text-right whitespace-nowrap">
             КЕЙСЫ
           </SectionTitle>
         </div>
         
         {/* Сетка: на вертикальных разрешениях (< 1024px и portrait) в 1 колонку во всю ширину, на горизонтальных (1024px+) — по 2 кейса в строку */}
         <div className="grid grid-cols-1 lg:grid-cols-2 portrait:grid-cols-1 gap-[20px] min-[744px]:gap-[28px] lg:gap-[40px] min-[1400px]:gap-[60px] items-start">
-          {cases.map((project, index) => {
+          {visibleCases.map((project, index) => {
             const isPlaceholderLink = !project.link || project.link === '#';
             const cardDelay = (index % 2) * 0.12;
 

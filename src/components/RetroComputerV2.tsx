@@ -341,6 +341,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
   const [stickyZoomed, setStickyZoomed] = useState(false);
 
   const [servicesTab, setServicesTab] = useState<number>(0);
+  const [casesCategory, setCasesCategory] = useState<'all' | 'ai'>('all');
   const [processIdx, setProcessIdx] = useState<number>(0);
   const [contractChecked, setContractChecked] = useState(true);
   const [trashEmptied, setTrashEmptied] = useState(false);
@@ -1525,7 +1526,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
             <div
               className={`${bodyGrowClass} flex flex-col p-2.5 gap-2 overflow-hidden bg-[#c0c0c0] text-[#000000]`}
             >
-              {previewCase && (
+              {previewCase ? (
                 <div className="flex items-center justify-between gap-2 shrink-0">
                   <span className="font-bold text-[13px] truncate text-[#000000]">
                     {previewCase.title}
@@ -1541,6 +1542,41 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                     &lt;- Назад
                   </button>
                 </div>
+              ) : (
+                <div
+                  className={`${
+                    mobile
+                      ? 'grid grid-cols-2 gap-2 pb-1'
+                      : 'flex items-center gap-1.5 pb-0.5'
+                  } shrink-0`}
+                >
+                  {(
+                    [
+                      { id: 'all', label: 'Все кейсы' },
+                      { id: 'ai', label: 'Кейсы с AI' },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setCasesCategory(tab.id);
+                        reachGoal('cases_category', { category: tab.id });
+                      }}
+                      className={`win98-btn ${
+                        mobile ? 'h-[34px] px-2 text-[13px]' : 'px-2.5 py-0.5 text-[12px]'
+                      } whitespace-nowrap ${
+                        casesCategory === tab.id
+                          ? mobile
+                            ? 'is-pressed text-[#000080] font-bold'
+                            : 'is-pressed font-bold'
+                          : ''
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
               )}
 
               <div className={`${bodyGrowClass} overflow-y-auto retro-scrollbar pr-0.5`}>
@@ -1552,7 +1588,10 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                   />
                 ) : (
                   <div className="grid grid-cols-2 gap-2.5">
-                    {cases.map((project) => {
+                    {(casesCategory === 'ai'
+                      ? cases.filter((project) => project.isAi)
+                      : cases
+                    ).map((project) => {
                       const cardImage = project.v2Image || project.image;
                       return (
                         <div

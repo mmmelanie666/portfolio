@@ -104,6 +104,7 @@ export interface CaseItem {
   v2Image?: string;
   link: string;
   fullImage?: string;
+  isAi?: boolean;
 }
 
 export const cases: CaseItem[] = [
@@ -128,6 +129,24 @@ export const cases: CaseItem[] = [
     image: '/cases/case-1.jpg?v=3',
     v2Image: '/cases/v2-case-1.jpg',
     link: 'https://outerspacer.tilda.ws/',
+  },
+  {
+    id: 5,
+    title: 'WOOL FORM',
+    image: '/cases/case-5.jpg',
+    v2Image: '/cases/v2-case-5.jpg',
+    fullImage: '/cases/wool-form-full.jpg',
+    link: '#',
+    isAi: true,
+  },
+  {
+    id: 6,
+    title: 'HYBRID × BRAVECTO',
+    image: '/cases/case-6.jpg',
+    v2Image: '/cases/v2-case-6.jpg',
+    fullImage: '/cases/bravecto-full.jpg',
+    link: '#',
+    isAi: true,
   },
 ];
 
