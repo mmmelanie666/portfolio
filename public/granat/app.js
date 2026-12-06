@@ -40,6 +40,7 @@
   const loader = $('loader');
   const knife = $('knife'), knifeImg = knife.querySelector('img');
   const canvas = $('seeds'), ctx = canvas.getContext('2d');
+  const stainCv = $('stains'), stx = stainCv.getContext('2d');
 
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -123,6 +124,8 @@
     staticCanvas.width = canvas.width; staticCanvas.height = canvas.height;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    stainCv.width = canvas.width; stainCv.height = canvas.height;
+    stx.setTransform(dpr, 0, 0, dpr, 0, 0);
     physics.onResize();
   }
 
@@ -356,6 +359,7 @@
     ]);
     await wait(150);
     physics.clear();
+    juice.clear();
     canvas.classList.remove('is-faded');
     cutProgress = 0; renderCut();
     pomWhole.style.opacity = 1;
@@ -385,8 +389,111 @@
         if (Math.random() < 0.2) physics.spawn(sx - r.left + rand(-6, 6) * K, sy - r.top + rand(-6, 6) * K);
       }, i * 14);
     });
+    if (spots.length) juice.burst(cx - r.left, cy - r.top, spots.map(([sx, sy]) => [sx - r.left, sy - r.top]));
     checkDone();
   }
+
+  // ---------------------------------------------------------------------------
+  // Брызги сока: мелкие капли летят по дуге и оставляют пятнышки на «скатерти»
+  // ---------------------------------------------------------------------------
+  const juice = {
+    drops: [],
+    burst(x, y, spots) {
+      const n = Math.min(48, 18 + spots.length * 2 + ((Math.random() * 8) | 0));
+      for (let i = 0; i < n; i++) {
+        const src = Math.random() < 0.5 ? [x, y] : spots[(Math.random() * spots.length) | 0];
+        // в основном вверх и в стороны, мелкие капли быстрее и их больше
+        const ang = -Math.PI / 2 + rand(-1.25, 1.25) + (Math.random() < 0.15 ? rand(-0.6, 0.6) : 0);
+        const big = Math.random() < 0.18;
+        const r = (big ? rand(3, 5) : 1 + Math.pow(Math.random(), 1.8) * 2.4) * K;
+        const sp = (big ? rand(3.5, 7) : rand(4, 6) + Math.pow(Math.random(), 1.4) * 8) * K;
+        this.drops.push({
+          x: src[0] + rand(-4, 4) * K, y: src[1] + rand(-4, 4) * K,
+          vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+          r, life: 0,
+          land: (big ? rand(26, 52) : rand(22, 60)) | 0,    // через сколько кадров капля упадёт на «скатерть»
+          delay: (Math.random() * 4) | 0,
+          a: rand(0.85, 1),
+        });
+      }
+    },
+    step() {
+      const g = 0.3 * K;
+      for (let i = this.drops.length - 1; i >= 0; i--) {
+        const d = this.drops[i];
+        if (d.delay > 0) { d.delay--; continue; }
+        d.vy += g;
+        d.vx *= 0.985; d.vy *= 0.985;
+        d.x += d.vx; d.y += d.vy;
+        d.life++;
+        if (d.life >= d.land || d.y > H - d.r || d.x < 0 || d.x > W) {
+          this.stain(d);
+          this.drops.splice(i, 1);
+        }
+      }
+    },
+    // пятно: неровная капля с тёмным ободком, как высохший сок
+    stain(d) {
+      const sp = Math.hypot(d.vx, d.vy);
+      const ang = Math.atan2(d.vy, d.vx);
+      const r = d.r * rand(1.4, 2);
+      const x = Math.min(W - 1, Math.max(1, d.x)), y = Math.min(H - 1, d.y);
+      stx.save();
+      stx.translate(x, y);
+      stx.rotate(ang);
+      const stretch = 1 + Math.min(1.2, sp / (9 * K));
+      const grd = stx.createRadialGradient(0, 0, 0, 0, 0, r);
+      // сок впитался в ткань: чуть темнее и мягче по краю
+      grd.addColorStop(0, `rgba(132, 10, 40, ${0.58 * d.a})`);
+      grd.addColorStop(0.7, `rgba(122, 6, 36, ${0.7 * d.a})`);
+      grd.addColorStop(0.9, `rgba(92, 2, 28, ${0.8 * d.a})`);
+      grd.addColorStop(1, 'rgba(104, 2, 26, 0)');
+      stx.fillStyle = grd;
+      stx.scale(stretch, 1);
+      stx.filter = 'blur(0.5px)';
+      stx.beginPath();
+      // неровный край
+      const k = 9;
+      for (let i = 0; i <= k; i++) {
+        const t = i / k * Math.PI * 2;
+        const rr = r * (0.86 + Math.random() * 0.22);
+        const px = Math.cos(t) * rr, py = Math.sin(t) * rr;
+        i ? stx.lineTo(px, py) : stx.moveTo(px, py);
+      }
+      stx.closePath();
+      stx.fill();
+      stx.restore();
+      // мелкие брызги-сателлиты по направлению полёта у быстрых капель
+      if (sp > 5 * K && d.r > 1.6 * K) {
+        const m = 1 + ((Math.random() * 3) | 0);
+        for (let j = 0; j < m; j++) {
+          const dist = r * stretch * rand(1.3, 2.6);
+          const sx = x + Math.cos(ang + rand(-0.35, 0.35)) * dist, sy = y + Math.sin(ang + rand(-0.35, 0.35)) * dist;
+          stx.fillStyle = `rgba(120, 6, 32, ${0.75 * d.a})`;
+          stx.beginPath(); stx.arc(sx, sy, d.r * rand(0.25, 0.5), 0, Math.PI * 2); stx.fill();
+        }
+      }
+    },
+    render(c) {
+      for (const d of this.drops) {
+        if (d.delay > 0) continue;
+        const sp = Math.hypot(d.vx, d.vy);
+        c.save();
+        c.translate(d.x, d.y);
+        c.rotate(Math.atan2(d.vy, d.vx));
+        // капля вытягивается по направлению движения
+        const len = d.r + Math.min(sp * 0.55, d.r * 2.6);
+        c.fillStyle = `rgba(176, 16, 48, ${d.a})`;
+        c.beginPath(); c.ellipse(0, 0, len, d.r, 0, 0, Math.PI * 2); c.fill();
+        if (d.r > 1.3 * K) {
+          c.fillStyle = 'rgba(255, 210, 215, 0.55)';
+          c.beginPath(); c.ellipse(len * 0.25, -d.r * 0.35, d.r * 0.35, d.r * 0.22, 0, 0, Math.PI * 2); c.fill();
+        }
+        c.restore();
+      }
+    },
+    clear() { this.drops.length = 0; stx.clearRect(0, 0, W, H); },
+  };
 
   // ---------------------------------------------------------------------------
   // Физика зёрен
@@ -580,6 +687,7 @@
       ctx.clearRect(0, 0, W, H);
       ctx.drawImage(staticCanvas, 0, 0, W, H);
       for (const s of this.list) if (!s.sleep) drawSeed(ctx, s);
+      juice.render(ctx);
     },
   };
 
@@ -614,7 +722,7 @@
 
     const dt = 1000 / 60;
     let n = 0;
-    while (acc >= dt && n < 4) { physics.step(); acc -= dt; n++; knifeBody.vx = knifeBody.vy = 0; }
+    while (acc >= dt && n < 4) { physics.step(); juice.step(); acc -= dt; n++; knifeBody.vx = knifeBody.vy = 0; }
     if (n === 4) acc = 0;
 
     physics.render();
