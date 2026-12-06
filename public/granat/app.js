@@ -403,30 +403,32 @@
       for (let i = 0; i < n; i++) {
         const src = Math.random() < 0.5 ? [x, y] : spots[(Math.random() * spots.length) | 0];
         // в основном вверх и в стороны, мелкие капли быстрее и их больше
-        const ang = -Math.PI / 2 + rand(-1.25, 1.25) + (Math.random() < 0.15 ? rand(-0.6, 0.6) : 0);
+        const ang = -Math.PI / 2 + rand(-1.35, 1.35) + (Math.random() < 0.2 ? rand(-0.5, 0.5) : 0);
         const big = Math.random() < 0.18;
         const r = (big ? rand(3, 5) : 1 + Math.pow(Math.random(), 1.8) * 2.4) * K;
-        const sp = (big ? rand(3.5, 7) : rand(4, 6) + Math.pow(Math.random(), 1.4) * 8) * K;
+        const sp = (big ? rand(6, 11) : rand(7, 10) + Math.pow(Math.random(), 1.3) * 11) * K;
         this.drops.push({
           x: src[0] + rand(-4, 4) * K, y: src[1] + rand(-4, 4) * K,
-          vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+          vx: Math.cos(ang) * sp * 1.1, vy: Math.sin(ang) * sp * 0.7,   // больше в стороны, чем вверх
           r, life: 0,
-          land: (big ? rand(26, 52) : rand(22, 60)) | 0,    // через сколько кадров капля упадёт на «скатерть»
+          land: (big ? rand(45, 80) : rand(40, 95)) | 0,    // через сколько кадров капля упадёт на «скатерть»
           delay: (Math.random() * 4) | 0,
           a: rand(0.85, 1),
         });
       }
     },
     step() {
-      const g = 0.3 * K;
+      const g = 0.26 * K;
       for (let i = this.drops.length - 1; i >= 0; i--) {
         const d = this.drops[i];
         if (d.delay > 0) { d.delay--; continue; }
         d.vy += g;
-        d.vx *= 0.985; d.vy *= 0.985;
+        d.vx *= 0.992; d.vy *= 0.992;
         d.x += d.vx; d.y += d.vy;
         d.life++;
-        if (d.life >= d.land || d.y > H - d.r || d.x < 0 || d.x > W) {
+        // улетевшие за край ткани просто исчезают — без пятен у рамки
+        if (d.y > H + 10 || d.x < -10 || d.x > W + 10) { this.drops.splice(i, 1); continue; }
+        if (d.life >= d.land && d.vy > 0) {
           this.stain(d);
           this.drops.splice(i, 1);
         }
@@ -437,17 +439,17 @@
       const sp = Math.hypot(d.vx, d.vy);
       const ang = Math.atan2(d.vy, d.vx);
       const r = d.r * rand(1.4, 2);
-      const x = Math.min(W - 1, Math.max(1, d.x)), y = Math.min(H - 1, d.y);
+      const x = d.x, y = d.y;
       stx.save();
       stx.translate(x, y);
       stx.rotate(ang);
       const stretch = 1 + Math.min(1.2, sp / (9 * K));
       const grd = stx.createRadialGradient(0, 0, 0, 0, 0, r);
       // сок впитался в ткань: чуть темнее и мягче по краю
-      grd.addColorStop(0, `rgba(132, 10, 40, ${0.58 * d.a})`);
-      grd.addColorStop(0.7, `rgba(122, 6, 36, ${0.7 * d.a})`);
-      grd.addColorStop(0.9, `rgba(92, 2, 28, ${0.8 * d.a})`);
-      grd.addColorStop(1, 'rgba(104, 2, 26, 0)');
+      grd.addColorStop(0, `rgba(178, 18, 50, ${0.78 * d.a})`);
+      grd.addColorStop(0.7, `rgba(166, 14, 46, ${0.86 * d.a})`);
+      grd.addColorStop(0.9, `rgba(124, 4, 32, ${0.92 * d.a})`);
+      grd.addColorStop(1, 'rgba(124, 4, 32, 0)');
       stx.fillStyle = grd;
       stx.scale(stretch, 1);
       stx.filter = 'blur(0.5px)';
@@ -469,7 +471,7 @@
         for (let j = 0; j < m; j++) {
           const dist = r * stretch * rand(1.3, 2.6);
           const sx = x + Math.cos(ang + rand(-0.35, 0.35)) * dist, sy = y + Math.sin(ang + rand(-0.35, 0.35)) * dist;
-          stx.fillStyle = `rgba(120, 6, 32, ${0.75 * d.a})`;
+          stx.fillStyle = `rgba(170, 16, 48, ${0.85 * d.a})`;
           stx.beginPath(); stx.arc(sx, sy, d.r * rand(0.25, 0.5), 0, Math.PI * 2); stx.fill();
         }
       }
@@ -483,10 +485,10 @@
         c.rotate(Math.atan2(d.vy, d.vx));
         // капля вытягивается по направлению движения
         const len = d.r + Math.min(sp * 0.55, d.r * 2.6);
-        c.fillStyle = `rgba(176, 16, 48, ${d.a})`;
+        c.fillStyle = `rgba(226, 30, 66, ${d.a})`;
         c.beginPath(); c.ellipse(0, 0, len, d.r, 0, 0, Math.PI * 2); c.fill();
         if (d.r > 1.3 * K) {
-          c.fillStyle = 'rgba(255, 210, 215, 0.55)';
+          c.fillStyle = 'rgba(255, 225, 230, 0.75)';
           c.beginPath(); c.ellipse(len * 0.25, -d.r * 0.35, d.r * 0.35, d.r * 0.22, 0, 0, Math.PI * 2); c.fill();
         }
         c.restore();
