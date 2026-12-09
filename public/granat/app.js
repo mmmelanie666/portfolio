@@ -349,7 +349,7 @@
   // Финал: пустые половинки 3 секунды трясутся, и из них вылупляются и прыгают гранатинки
   // ---------------------------------------------------------------------------
   const FINALE_MS = 3000;
-  const HATCH_COUNT = 24;
+  const HATCH_COUNT = 70;
 
   function shake(el, dur) {
     const N = 90, kf = [];
@@ -375,8 +375,8 @@
     await wait(900);                                  // дать упасть последним зёрнам
     shake(openL, FINALE_MS); shake(openR, FINALE_MS);
     for (let i = 0; i < HATCH_COUNT; i++) {
-      // сначала по одной, к концу всё чаще
-      const t = 500 + (FINALE_MS - 500) * Math.pow(i / HATCH_COUNT, 0.65);
+      // по нарастающей: сначала по одной, потом всё больше и больше
+      const t = 300 + (FINALE_MS - 300) * Math.pow(i / HATCH_COUNT, 0.4);
       setTimeout(() => hatchFrom(i % 2 ? halfR : halfL), t);
     }
     await wait(FINALE_MS + 300);
@@ -559,7 +559,7 @@
             sleep: false, still: 0, slow: 0, sup: 0, snx: 0, floor: false, age: 0,
             hops: 2 + ((Math.random() * 3) | 0), hopWait: 0,
           });
-          juice.burst(h.x, h.y, [[h.x, h.y]], 6 + ((Math.random() * 5) | 0));
+          juice.burst(h.x, h.y, [[h.x, h.y]], 3 + ((Math.random() * 4) | 0));
         }
       }
     },
