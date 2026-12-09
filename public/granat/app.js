@@ -35,7 +35,7 @@
   const cutL = $('cutL'), cutR = $('cutR');
   const openL = $('openL'), openR = $('openR');
   const cutWhite = $('cutWhite'), cutGap = $('cutGap');
-  const startBtn = $('startBtn'), againBtn = $('againBtn');
+  const startBtn = $('startBtn');
   const fortune = $('fortune'), fortuneSeed = $('fortuneSeed'), fortuneText = $('fortuneText');
   const loader = $('loader');
   const knife = $('knife'), knifeImg = knife.querySelector('img');
@@ -342,33 +342,45 @@
   }
 
   function checkDone() {
-    if (state === 'cleaning' && halfL.alive === 0 && halfR.alive === 0) {
-      state = 'done';
-      setTimeout(() => againBtn.classList.remove('is-hidden'), 900);
-    }
+    if (state === 'cleaning' && halfL.alive === 0 && halfR.alive === 0) finale();
   }
 
-  async function restart() {
-    if (state !== 'done' || fortuneState !== 'closed') return;
-    state = 'resetting';
-    againBtn.classList.add('is-hidden');
-    canvas.classList.add('is-faded');
-    await Promise.all([
-      anim(openL, [{ opacity: 1 }, { opacity: 0, transform: tf(L.openLX - 30, L.openY, { s: 0.9 }) }], { duration: 500, easing: 'ease-in' }),
-      anim(openR, [{ opacity: 1 }, { opacity: 0, transform: tf(L.openRX + 30, L.openY, { s: 0.9 }) }], { duration: 500, easing: 'ease-in' }),
-    ]);
-    await wait(150);
-    physics.clear();
-    juice.clear();
-    canvas.classList.remove('is-faded');
-    cutProgress = 0; renderCut();
-    pomWhole.style.opacity = 1;
-    await anim(pomWhole, [
-      { transform: tf(L.introX, L.introY + 40, { s: 0.85 }), opacity: 0 },
-      { transform: tf(L.introX, L.introY), opacity: 1 },
-    ], { duration: 700, easing: 'cubic-bezier(.34,1.56,.64,1)' });
-    startBtn.classList.remove('is-hidden');
-    state = 'intro';
+  // ---------------------------------------------------------------------------
+  // Финал: пустые половинки 3 секунды трясутся, и из них вылупляются и прыгают гранатинки
+  // ---------------------------------------------------------------------------
+  const FINALE_MS = 3000;
+  const HATCH_COUNT = 24;
+
+  function shake(el, dur) {
+    const N = 90, kf = [];
+    let sgn = 1;
+    for (let i = 0; i <= N; i++) {
+      const p = i / N;
+      const amp = i === N ? 0 : 0.3 + 0.7 * Math.pow(p, 1.2);   // дрожь нарастает
+      sgn = -sgn;                                                // туда-обратно, чтобы читалось как тряска
+      kf.push({ transform: `translate(${(sgn * rand(0.5, 1) * amp * 2.2).toFixed(2)}%, ${(rand(-1, 1) * amp * 1.4).toFixed(2)}%) rotate(${(sgn * rand(0.4, 1) * amp * 4.5).toFixed(2)}deg)` });
+    }
+    return el.querySelector('.pom__inner').animate(kf, { duration: dur, easing: 'linear' });
+  }
+
+  function hatchFrom(h) {
+    const p = h.basePts[(Math.random() * h.basePts.length) | 0];
+    const [sx, sy] = h.toScreen(p[0], p[1]);
+    const r = stage.getBoundingClientRect();
+    physics.hatch(sx - r.left, sy - r.top, h === halfL ? -1 : 1);
+  }
+
+  async function finale() {
+    state = 'finale';
+    await wait(900);                                  // дать упасть последним зёрнам
+    shake(openL, FINALE_MS); shake(openR, FINALE_MS);
+    for (let i = 0; i < HATCH_COUNT; i++) {
+      // сначала по одной, к концу всё чаще
+      const t = 500 + (FINALE_MS - 500) * Math.pow(i / HATCH_COUNT, 0.65);
+      setTimeout(() => hatchFrom(i % 2 ? halfR : halfL), t);
+    }
+    await wait(FINALE_MS + 300);
+    state = 'done';
   }
 
   // ---------------------------------------------------------------------------
@@ -384,9 +396,9 @@
     const spots = h.tap(cx, cy);
     const r = stage.getBoundingClientRect();
     spots.forEach(([sx, sy], i) => {
+      if (i > 0 && Math.random() > 0.42) return;      // падает примерно каждое второе-третье
       setTimeout(() => {
         physics.spawn(sx - r.left + rand(-6, 6) * K, sy - r.top + rand(-6, 6) * K);
-        if (Math.random() < 0.2) physics.spawn(sx - r.left + rand(-6, 6) * K, sy - r.top + rand(-6, 6) * K);
       }, i * 14);
     });
     if (spots.length) juice.burst(cx - r.left, cy - r.top, spots.map(([sx, sy]) => [sx - r.left, sy - r.top]));
@@ -398,8 +410,8 @@
   // ---------------------------------------------------------------------------
   const juice = {
     drops: [],
-    burst(x, y, spots) {
-      const n = Math.min(48, 18 + spots.length * 2 + ((Math.random() * 8) | 0));
+    burst(x, y, spots, count) {
+      const n = count || Math.min(48, 18 + spots.length * 2 + ((Math.random() * 8) | 0));
       for (let i = 0; i < n; i++) {
         const src = Math.random() < 0.5 ? [x, y] : spots[(Math.random() * spots.length) | 0];
         // в основном вверх и в стороны, мелкие капли быстрее и их больше
@@ -519,7 +531,39 @@
         sleep: false, still: 0, slow: 0, sup: 0, snx: 0, floor: false, age: 0,
       });
     },
-    clear() { this.list.length = 0; sctx.clearRect(0, 0, W, H); },
+    hatching: [],
+    // зерно проклёвывается из мякоти (растёт), потом выпрыгивает и скачет
+    hatch(x, y, side) {
+      if (this.list.length >= SEEDS_MAX) return;
+      this.hatching.push({
+        x, y, r: 14 * K * rand(0.85, 1.15), side,
+        t: 0, dur: (rand(14, 22)) | 0,
+        a: rand(0, Math.PI * 2),
+        img: (Math.random() * seedImgs.length) | 0,
+        flip: Math.random() < 0.5 ? -1 : 1, sc: 0.1,
+      });
+    },
+    stepHatching() {
+      for (let i = this.hatching.length - 1; i >= 0; i--) {
+        const h = this.hatching[i];
+        h.t++;
+        const p = Math.min(1, h.t / h.dur);
+        h.sc = 0.1 + 0.9 * (1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2)); // easeOutBack
+        h.a += Math.sin(h.t * 1.3) * 0.08;
+        if (h.t >= h.dur) {
+          this.hatching.splice(i, 1);
+          this.list.push({
+            x: h.x, y: h.y, r: h.r,
+            vx: (h.side * rand(0.8, 3.6) + rand(-1, 1)) * K, vy: -rand(6.5, 10) * K,
+            a: h.a, img: h.img, flip: h.flip,
+            sleep: false, still: 0, slow: 0, sup: 0, snx: 0, floor: false, age: 0,
+            hops: 2 + ((Math.random() * 3) | 0), hopWait: 0,
+          });
+          juice.burst(h.x, h.y, [[h.x, h.y]], 6 + ((Math.random() * 5) | 0));
+        }
+      }
+    },
+    clear() { this.list.length = 0; this.hatching.length = 0; sctx.clearRect(0, 0, W, H); },
     wake(s) { if (s.sleep) { s.sleep = false; s.still = 0; s.slow = 0; this.dirty = true; } },
     onResize() {
       const fx = this.prevW ? W / this.prevW : 1, fy = this.prevH ? H / this.prevH : 1;
@@ -588,7 +632,7 @@
           if (a.sleep) continue;
           if (a.y + a.r > floor) {
             a.y = floor - a.r;
-            if (a.vy > 0) a.vy = -a.vy * 0.12;
+            if (a.vy > 0) a.vy = -a.vy * (a.hops ? 0.45 : 0.12);   // живые зёрна отскакивают
             a.vx *= 0.75;
             a.floor = true;
           }
@@ -649,6 +693,16 @@
           s.vx += (s.snx === 0 ? (Math.random() < 0.5 ? 1 : -1) : Math.sign(s.snx)) * 0.22 * K;
         }
         const rested = s.floor || s.sup >= 7;
+        // вылупившееся зерно ещё несколько раз подпрыгивает
+        if (s.hops) {
+          s.still = 0; s.slow = 0;
+          if ((s.floor || s.sup > 0) && Math.abs(s.vy) < 1.2 * K && ++s.hopWait > 6 + ((Math.random() * 10) | 0)) {
+            s.hops--; s.hopWait = 0;
+            s.vy = -rand(3.5, 6.5) * K;
+            s.vx = rand(-2.6, 2.6) * K;
+          }
+          continue;
+        }
         const slow = Math.abs(s.vx) < sleepV * 2 && Math.abs(s.vy) < sleepV * 2;
         s.slow = slow ? s.slow + 1 : 0;
         if ((rested && Math.abs(s.vx) < sleepV && Math.abs(s.vy) < sleepV * 1.5) || s.slow > 150) {
@@ -689,6 +743,7 @@
       ctx.clearRect(0, 0, W, H);
       ctx.drawImage(staticCanvas, 0, 0, W, H);
       for (const s of this.list) if (!s.sleep) drawSeed(ctx, s);
+      for (const h of this.hatching) drawSeed(ctx, h);
       juice.render(ctx);
     },
   };
@@ -696,7 +751,7 @@
   function drawSeed(c, s) {
     const im = seedImgs[s.img];
     if (!im || !im.naturalWidth) return;
-    const m = (s.r * 2.6) / Math.max(im.naturalWidth, im.naturalHeight);
+    const m = (s.r * 2.6 * (s.sc || 1)) / Math.max(im.naturalWidth, im.naturalHeight);
     const w = im.naturalWidth * m, h = im.naturalHeight * m;
     c.save();
     c.translate(s.x, s.y);
@@ -724,7 +779,7 @@
 
     const dt = 1000 / 60;
     let n = 0;
-    while (acc >= dt && n < 4) { physics.step(); juice.step(); acc -= dt; n++; knifeBody.vx = knifeBody.vy = 0; }
+    while (acc >= dt && n < 4) { physics.step(); physics.stepHatching(); juice.step(); acc -= dt; n++; knifeBody.vx = knifeBody.vy = 0; }
     if (n === 4) acc = 0;
 
     physics.render();
@@ -823,8 +878,8 @@
     moveKnife();
     chop();
     if (fortuneState !== 'closed') { closeFortune(); return; }
-    if (e.target === startBtn || e.target === againBtn) return;
-    if (state === 'cleaning' || state === 'done') {
+    if (e.target === startBtn) return;
+    if (state === 'cleaning' || state === 'finale' || state === 'done') {
       const idx = seedAt(pointer.x, pointer.y);
       if (idx >= 0) { openFortune(idx); return; }
     }
@@ -846,7 +901,6 @@
   document.documentElement.addEventListener('mouseenter', () => { knife.style.opacity = 1; });
 
   startBtn.addEventListener('click', onStart);
-  againBtn.addEventListener('click', restart);
 
   let resizeT = null;
   window.addEventListener('resize', () => {
