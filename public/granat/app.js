@@ -93,6 +93,9 @@
   function computeLayout() {
     const r = stage.getBoundingClientRect();
     W = r.width; H = r.height;
+    // в новогодней версии нижние ветки заходят на сцену — пол для зёрен чуть выше
+    const fk = parseFloat(getComputedStyle(stage).getPropertyValue('--floor-inset-k')) || 0;
+    L.floorInset = fk * (parseFloat(getComputedStyle(stage.parentElement).borderBottomWidth) || 0);
 
     const pw = Math.min(H * 0.58 * PW / PH, W * 0.62);
     const ph = pw * PH / PW;
@@ -581,7 +584,7 @@
       if (!list.length) return;
       this.stepN++;
       const g = 0.36 * K;
-      const floor = H - 1;
+      const floor = H - 1 - L.floorInset;
       const cell = 34 * K;
 
       for (const s of list) {

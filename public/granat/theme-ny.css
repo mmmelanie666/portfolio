@@ -1,0 +1,61 @@
+/* =====================================================================
+   Новогодняя версия: вместо ковра — пушистые еловые ветки и золотые огоньки
+   ===================================================================== */
+
+.theme-ny {
+  --frame: clamp(19px, 2.8vw, 43px);   /* рамка на треть уже */
+  background: #0c2414;
+}
+
+/* рамка-ковёр выключена: под ветками глубокий тёмно-зелёный */
+.theme-ny .carpet {
+  border-image: none;
+  border-color: transparent;
+  background: radial-gradient(ellipse at 50% 50%, #17361f 0%, #0c2414 70%);
+}
+
+/* зёрна ложатся чуть выше нижних веток, чтобы горку было видно */
+.theme-ny .stage { --floor-inset-k: 0.45; }
+
+/* ветки рисуются в canvas поверх сцены, но под ножом и прелоадером */
+.fir-frame {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.ny-lights {
+  position: fixed;
+  inset: 0;
+  z-index: 31;
+  pointer-events: none;
+}
+
+.ny-light {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--s, 1) * 6px);
+  height: calc(var(--s, 1) * 6px);
+  margin: calc(var(--s, 1) * -3px) 0 0 calc(var(--s, 1) * -3px);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbe6 0%, #ffe08a 35%, #f5b53d 62%, rgba(245, 181, 61, 0) 72%);
+  box-shadow:
+    0 0 calc(var(--s, 1) * 6px) calc(var(--s, 1) * 2px) rgba(255, 214, 120, .75),
+    0 0 calc(var(--s, 1) * 20px) calc(var(--s, 1) * 7px) rgba(255, 186, 70, .28);
+  animation: ny-twinkle var(--d, 2.6s) ease-in-out var(--delay, 0s) infinite;
+  will-change: opacity, transform;
+}
+
+@keyframes ny-twinkle {
+  0%, 100% { opacity: 1;   transform: scale(1); }
+  45%      { opacity: .38; transform: scale(.78); }
+  60%      { opacity: .55; transform: scale(.85); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ny-light { animation: none; }
+}
