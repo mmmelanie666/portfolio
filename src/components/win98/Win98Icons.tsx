@@ -132,6 +132,51 @@ export const PixelThreadsIcon: React.FC<{ size?: number }> = ({ size = 28 }) => 
   <MotifImgIcon src="/images/win98/motif/social-threads.png" size={size} />
 );
 
+export const PixelEmailIcon: React.FC<{ size?: number }> = ({ size = 28 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 16 16"
+    shapeRendering="crispEdges"
+    aria-hidden="true"
+    className="shrink-0 block"
+  >
+    {/* Subtle drop shadow matching motif social badges */}
+    <rect x="2" y="13" width="13" height="1" fill="#1D2C52" fillOpacity="0.22" />
+    <rect x="14" y="4" width="1" height="9" fill="#1D2C52" fillOpacity="0.22" />
+    {/* Dark navy outline */}
+    <rect x="1" y="3" width="13" height="10" fill="#1D2C52" />
+    {/* Cream envelope paper */}
+    <rect x="2" y="4" width="11" height="8" fill="#FEF9F4" />
+    {/* Soft blue shading on bottom/side folds */}
+    <rect x="2" y="10" width="11" height="2" fill="#A9C1E8" />
+    <rect x="2" y="9" width="2" height="1" fill="#A9C1E8" />
+    <rect x="11" y="9" width="2" height="1" fill="#A9C1E8" />
+    <rect x="3" y="8" width="1" height="1" fill="#A9C1E8" />
+    <rect x="11" y="8" width="1" height="1" fill="#A9C1E8" />
+    {/* Fold lines */}
+    <rect x="2" y="4" width="1" height="1" fill="#1D2C52" />
+    <rect x="3" y="5" width="1" height="1" fill="#1D2C52" />
+    <rect x="4" y="6" width="1" height="1" fill="#1D2C52" />
+    <rect x="5" y="7" width="1" height="1" fill="#1D2C52" />
+    <rect x="6" y="8" width="3" height="1" fill="#1D2C52" />
+    <rect x="9" y="7" width="1" height="1" fill="#1D2C52" />
+    <rect x="10" y="6" width="1" height="1" fill="#1D2C52" />
+    <rect x="11" y="5" width="1" height="1" fill="#1D2C52" />
+    <rect x="12" y="4" width="1" height="1" fill="#1D2C52" />
+    {/* Lower fold diagonals */}
+    <rect x="2" y="11" width="1" height="1" fill="#5374BC" />
+    <rect x="3" y="10" width="1" height="1" fill="#5374BC" />
+    <rect x="4" y="9" width="1" height="1" fill="#5374BC" />
+    <rect x="12" y="11" width="1" height="1" fill="#5374BC" />
+    <rect x="11" y="10" width="1" height="1" fill="#5374BC" />
+    <rect x="10" y="9" width="1" height="1" fill="#5374BC" />
+    {/* Coral wax seal accent matching telegram paper plane */}
+    <rect x="6" y="7" width="3" height="3" fill="#FA7250" />
+    <rect x="7" y="8" width="1" height="1" fill="#FEF9F4" />
+  </svg>
+);
+
 export const PixelInstagramIcon: React.FC<{ size?: number }> = ({ size = 28 }) => (
   <MotifImgIcon src="/images/win98/motif/social-instagram.png" size={size} />
 );

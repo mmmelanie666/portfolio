@@ -1,10 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { PixelCloseGlyph } from '@/components/win98/Win98Icons';
 import { playMouseClick } from '@/utils/retroSound';
+import { useLanguage } from '@/i18n/LanguageContext';
+import { translations } from '@/i18n/translations';
 
 const STORAGE_KEY = 'melanchonie_cookie_consent_v1';
 
 export const CookieNotice: React.FC = () => {
+  const { lang } = useLanguage();
+  const c = translations[lang].cookie;
+
   const [accepted, setAccepted] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     try {
@@ -56,7 +61,7 @@ export const CookieNotice: React.FC = () => {
       {!accepted && visible && !policyOpen && (
         <aside
           role="region"
-          aria-label="Уведомление об использовании cookie"
+          aria-label={c.regionAria}
           className="fixed z-[150] left-[10px] right-[10px] mx-auto max-w-[370px] bottom-[calc(52px+env(safe-area-inset-bottom,0px))] min-[1032px]:left-auto min-[1032px]:right-[14px] min-[1032px]:bottom-[14px] min-[1032px]:mx-0 min-[1032px]:w-[310px] win98-root win98-outset p-[3px] shadow-[2px_4px_14px_rgba(0,0,0,0.48)]"
         >
           {/* Classic Win98 titlebar */}
@@ -84,7 +89,7 @@ export const CookieNotice: React.FC = () => {
             <button
               type="button"
               onClick={acceptCookies}
-              aria-label="Закрыть уведомление о cookie"
+              aria-label={c.closeBannerAria}
               className="win98-btn win98-mine-cell w-[18px] h-[16px] p-0 shrink-0"
             >
               <PixelCloseGlyph size={9} />
@@ -93,10 +98,7 @@ export const CookieNotice: React.FC = () => {
 
           {/* Body */}
           <div className="px-2.5 py-2 flex flex-col gap-2 text-[12px] leading-[1.35] text-black">
-            <p className="m-0">
-              Я использую файлы cookie и Яндекс.Метрику, чтобы сайт работал лучше. Продолжая
-              пользоваться сайтом, вы соглашаетесь с этим.
-            </p>
+            <p className="m-0">{c.bannerText}</p>
             <div className="flex items-center justify-between gap-3 pt-0.5">
               <button
                 type="button"
@@ -106,14 +108,14 @@ export const CookieNotice: React.FC = () => {
                 }}
                 className="win98-mine-cell bg-transparent border-0 p-0 text-[#000080] underline text-[12px] font-normal hover:text-[#1084d0]"
               >
-                Подробнее
+                {c.learnMore}
               </button>
               <button
                 type="button"
                 onClick={acceptCookies}
                 className="win98-btn win98-btn-default px-4 h-[26px] min-[1032px]:h-[24px] text-[12px] font-bold"
               >
-                Хорошо
+                {c.gotIt}
               </button>
             </div>
           </div>
@@ -124,7 +126,7 @@ export const CookieNotice: React.FC = () => {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Политика обработки cookie и данных"
+          aria-label={c.dialogAria}
           onClick={() => {
             playMouseClick();
             setPolicyOpen(false);
@@ -137,14 +139,14 @@ export const CookieNotice: React.FC = () => {
           >
             {/* Titlebar */}
             <div className="bg-gradient-to-r from-[#000080] to-[#1084d0] text-white px-2 py-[3px] flex items-center justify-between gap-2 select-none shrink-0">
-              <span className="font-bold text-[12.5px] truncate">Политика cookie — Блокнот</span>
+              <span className="font-bold text-[12.5px] truncate">{c.dialogTitle}</span>
               <button
                 type="button"
                 onClick={() => {
                   playMouseClick();
                   setPolicyOpen(false);
                 }}
-                aria-label="Закрыть окно политики cookie"
+                aria-label={c.closeDialogAria}
                 className="win98-btn win98-mine-cell w-[20px] h-[18px] p-0 shrink-0"
               >
                 <PixelCloseGlyph size={9} />
@@ -155,74 +157,60 @@ export const CookieNotice: React.FC = () => {
             <div className="mt-[3px] p-3 win98-sunken text-[12.5px] leading-[1.45] text-[#111111] overflow-y-auto retro-scrollbar space-y-2.5 select-text">
               <section>
                 <h3 className="m-0 mb-1 font-bold text-[13px] text-[#000080]">
-                  1. Общие положения
+                  {c.sections.s1Title}
                 </h3>
                 <p className="m-0">
-                  Настоящий документ описывает порядок использования файлов cookie и средств
-                  веб-аналитики на сайте-портфолио веб-дизайнера Мелании Ваниосовой (
-                  <strong>melanchonie.art</strong>). На сайте нет форм регистрации, оплаты или
-                  прямого ввода контактных данных посетителей.
+                  {c.sections.s1BodyBefore}
+                  <strong>melanchonie.art</strong>
+                  {c.sections.s1BodyAfter}
                 </p>
               </section>
 
               <section>
                 <h3 className="m-0 mb-1 font-bold text-[13px] text-[#000080]">
-                  2. Файлы cookie и Яндекс.Метрика
+                  {c.sections.s2Title}
                 </h3>
                 <p className="m-0">
-                  Для анализа посещаемости и улучшения интерфейса на сайте подключён сервис
-                  веб-аналитики Яндекс.Метрика (счётчик № 114759386, ООО «ЯНДЕКС»). Сервис
-                  автоматически собирает обезличенные технические данные: файлы cookie, IP-адрес,
-                  сведения о браузере и устройстве, источник перехода и обезличенные действия на
-                  странице. Подробнее об условиях обработки данных Яндексом — в{' '}
+                  {c.sections.s2BodyBefore}
                   <a
-                    href="https://yandex.ru/legal/confidential/"
+                    href={c.yandexPolicyUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[#000080] underline hover:text-[#1084d0]"
                   >
-                    Политике конфиденциальности Яндекса
+                    {c.sections.s2LinkLabel}
                   </a>
-                  .
+                  {c.sections.s2BodyAfter}
                 </p>
               </section>
 
               <section>
                 <h3 className="m-0 mb-1 font-bold text-[13px] text-[#000080]">
-                  3. Переходы в мессенджеры и соцсети
+                  {c.sections.s3Title}
                 </h3>
-                <p className="m-0">
-                  Ссылки с кнопками связи ведут на внешние площадки (Telegram @melanchonie и
-                  социальные сети). При переходе на сторонние ресурсы действуют правила и политики
-                  конфиденциальности этих сервисов.
-                </p>
+                <p className="m-0">{c.sections.s3Body}</p>
               </section>
 
               <section>
                 <h3 className="m-0 mb-1 font-bold text-[13px] text-[#000080]">
-                  4. Управление файлами cookie
+                  {c.sections.s4Title}
                 </h3>
-                <p className="m-0">
-                  Вы можете в любой момент ограничить или отключить сохранение файлов cookie в
-                  настройках своего браузера или использовать режим инкогнито. Сайт продолжит
-                  работать корректно.
-                </p>
+                <p className="m-0">{c.sections.s4Body}</p>
               </section>
 
               <section>
                 <h3 className="m-0 mb-1 font-bold text-[13px] text-[#000080]">
-                  5. Контакты для вопросов
+                  {c.sections.s5Title}
                 </h3>
                 <p className="m-0">
-                  По любым вопросам, связанным с работой сайта и обработкой технических данных,
-                  можно написать в Telegram:{' '}
+                  {c.sections.s5BodyBefore}
                   <a
-                    href="https://t.me/melanchonie"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href={c.contactHref}
+                    target={c.contactHref.startsWith('mailto:') ? undefined : '_blank'}
+                    rel={c.contactHref.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
                     className="text-[#000080] underline hover:text-[#1084d0]"
                   >
-                    https://t.me/melanchonie
+                    {c.contactLabel}
                   </a>
                   .
                 </p>
@@ -239,14 +227,14 @@ export const CookieNotice: React.FC = () => {
                 }}
                 className="win98-btn px-3.5 h-[28px] text-[12px]"
               >
-                Закрыть
+                {c.closeBtn}
               </button>
               <button
                 type="button"
                 onClick={acceptCookies}
                 className="win98-btn win98-btn-default px-4 h-[28px] text-[12px] font-bold"
               >
-                Принять и закрыть
+                {c.acceptBtn}
               </button>
             </div>
           </div>

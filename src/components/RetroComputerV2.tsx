@@ -1,13 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import {
-  heroContent,
-  advantages,
-  services,
-  processSteps,
-  cases,
-  footerContent,
-  type CaseItem,
-} from '@/data/content';
+import { getLocalizedContent } from '@/data/content';
+import { useLanguage } from '@/i18n/LanguageContext';
+import { translations } from '@/i18n/translations';
 import { handleInteractiveClickSound } from '@/utils/retroSound';
 import { reachGoal } from '@/utils/metrika';
 import {
@@ -23,7 +17,7 @@ import {
   PixelShutdownIcon,
   PixelMinesweeperMenuIcon,
   PixelTelegramIcon,
-  PixelThreadsIcon,
+  PixelEmailIcon,
   PixelInstagramIcon,
   PixelBehanceIcon,
   PixelPinterestIcon,
@@ -58,7 +52,6 @@ type WindowId =
 
 interface WinState {
   id: WindowId;
-  title: string;
   iconSrc?: string;
   iconType?: 'flag' | 'shutdown' | 'minesweeper';
   isOpen: boolean;
@@ -71,6 +64,11 @@ interface WinState {
 
 const VIRTUAL_CRT_WIDTH = 460;
 const VIRTUAL_CRT_HEIGHT = 360;
+const CONTACT_EMAIL = 'vmemememev@gmail.com';
+const FORMSUBMIT_URL = 'https://formsubmit.co/ajax/vmemememev@gmail.com';
+const GMAIL_COMPOSE_URL =
+  'https://mail.google.com/mail/?view=cm&fs=1&to=vmemememev@gmail.com&su=Website%20Inquiry';
+const MAILTO_URL = 'mailto:vmemememev@gmail.com?subject=Website%20Inquiry';
 
 const SERVICE_ICONS = [
   '/images/win98/motif/service-multipage.png',
@@ -90,7 +88,6 @@ const PROCESS_STEP_ICONS = [
 const INITIAL_WINDOWS: Record<WindowId, WinState> = {
   about: {
     id: 'about',
-    title: 'Свойства: Мелана Ваниосова',
     iconSrc: '/images/win98/my-computer.png?v=motif2',
     isOpen: false,
     isMinimized: false,
@@ -101,7 +98,6 @@ const INITIAL_WINDOWS: Record<WindowId, WinState> = {
   },
   cases: {
     id: 'cases',
-    title: 'C:\\Мои_кейсы',
     iconSrc: '/images/win98/folder.png?v=motif2',
     isOpen: false,
     isMinimized: false,
@@ -112,7 +108,6 @@ const INITIAL_WINDOWS: Record<WindowId, WinState> = {
   },
   services: {
     id: 'services',
-    title: 'Услуги',
     iconSrc: '/images/win98/motif/services-main.png',
     isOpen: false,
     isMinimized: false,
@@ -123,7 +118,6 @@ const INITIAL_WINDOWS: Record<WindowId, WinState> = {
   },
   process: {
     id: 'process',
-    title: 'Этапы работы — 5 шагов',
     iconSrc: '/images/win98/motif/process-main.png',
     isOpen: false,
     isMinimized: false,
@@ -134,7 +128,6 @@ const INITIAL_WINDOWS: Record<WindowId, WinState> = {
   },
   contacts: {
     id: 'contacts',
-    title: 'Контакты',
     iconSrc: '/images/win98/internet-globe.png?v=motif2',
     isOpen: false,
     isMinimized: false,
@@ -145,7 +138,6 @@ const INITIAL_WINDOWS: Record<WindowId, WinState> = {
   },
   trash: {
     id: 'trash',
-    title: 'Корзина',
     iconSrc: '/images/win98/recycle-bin.png?v=motif2',
     isOpen: false,
     isMinimized: false,
@@ -156,7 +148,6 @@ const INITIAL_WINDOWS: Record<WindowId, WinState> = {
   },
   minesweeper: {
     id: 'minesweeper',
-    title: 'Сапёр',
     iconType: 'minesweeper',
     isOpen: false,
     isMinimized: false,
@@ -167,7 +158,6 @@ const INITIAL_WINDOWS: Record<WindowId, WinState> = {
   },
   shutdown: {
     id: 'shutdown',
-    title: 'Завершение работы fifows18',
     iconType: 'shutdown',
     isOpen: false,
     isMinimized: false,
@@ -178,56 +168,62 @@ const INITIAL_WINDOWS: Record<WindowId, WinState> = {
   },
 };
 
-const DESKTOP_ICONS: { id: WindowId; label: string; iconSrc: string }[] = [
-  { id: 'about', label: 'Обо мне', iconSrc: '/images/win98/my-computer.png?v=motif2' },
-  { id: 'cases', label: 'Мои кейсы', iconSrc: '/images/win98/folder.png?v=motif2' },
-  { id: 'trash', label: 'Корзина', iconSrc: '/images/win98/recycle-bin.png?v=motif2' },
+const DESKTOP_ICONS: { id: WindowId; iconSrc: string }[] = [
+  { id: 'about', iconSrc: '/images/win98/my-computer.png?v=motif2' },
+  { id: 'cases', iconSrc: '/images/win98/folder.png?v=motif2' },
+  { id: 'trash', iconSrc: '/images/win98/recycle-bin.png?v=motif2' },
 ];
 
-const COMPACT_DESKTOP_ICONS: { id: WindowId; label: string; iconSrc: string }[] = [
-  { id: 'about', label: 'Обо мне', iconSrc: '/images/win98/my-computer.png?v=motif2' },
-  { id: 'cases', label: 'Кейсы', iconSrc: '/images/win98/folder.png?v=motif2' },
-  { id: 'services', label: 'Услуги', iconSrc: '/images/win98/motif/services-main.png' },
-  { id: 'process', label: 'Этапы', iconSrc: '/images/win98/motif/process-main.png' },
-  { id: 'contacts', label: 'Контакты', iconSrc: '/images/win98/internet-globe.png?v=motif2' },
-  { id: 'trash', label: 'Корзина', iconSrc: '/images/win98/recycle-bin.png?v=motif2' },
+const COMPACT_DESKTOP_ICONS: { id: WindowId; iconSrc: string }[] = [
+  { id: 'about', iconSrc: '/images/win98/my-computer.png?v=motif2' },
+  { id: 'cases', iconSrc: '/images/win98/folder.png?v=motif2' },
+  { id: 'services', iconSrc: '/images/win98/motif/services-main.png' },
+  { id: 'process', iconSrc: '/images/win98/motif/process-main.png' },
+  { id: 'contacts', iconSrc: '/images/win98/internet-globe.png?v=motif2' },
+  { id: 'trash', iconSrc: '/images/win98/recycle-bin.png?v=motif2' },
 ];
 
 const TOP_BEZEL_BUTTONS: {
-  id: WindowId;
-  label: string;
+  id: 'about' | 'cases' | 'services' | 'process' | 'contacts';
   leftPct: string;
+  normalEnSrc: string;
   pressedSrc: string;
+  pressedEnSrc: string;
 }[] = [
   {
     id: 'about',
-    label: 'Обо мне',
     leftPct: '37.4704%',
+    normalEnSrc: '/images/en/v11-normal-en-about.png',
     pressedSrc: '/images/v11-pressed-about.png',
+    pressedEnSrc: '/images/en/v11-pressed-en-about.png',
   },
   {
     id: 'cases',
-    label: 'Кейсы',
     leftPct: '42.4467%',
+    normalEnSrc: '/images/en/v11-normal-en-cases.png',
     pressedSrc: '/images/v11-pressed-cases.png',
+    pressedEnSrc: '/images/en/v11-pressed-en-cases.png',
   },
   {
     id: 'services',
-    label: 'Услуги',
     leftPct: '47.4230%',
+    normalEnSrc: '/images/en/v11-normal-en-services.png',
     pressedSrc: '/images/v11-pressed-services.png',
+    pressedEnSrc: '/images/en/v11-pressed-en-services.png',
   },
   {
     id: 'process',
-    label: 'Этапы',
     leftPct: '52.3993%',
+    normalEnSrc: '/images/en/v11-normal-en-process.png',
     pressedSrc: '/images/v11-pressed-process.png',
+    pressedEnSrc: '/images/en/v11-pressed-en-process.png',
   },
   {
     id: 'contacts',
-    label: 'Контакты',
     leftPct: '57.3756%',
+    normalEnSrc: '/images/en/v11-normal-en-contacts.png',
     pressedSrc: '/images/v11-pressed-contacts.png',
+    pressedEnSrc: '/images/en/v11-pressed-en-contacts.png',
   },
 ];
 
@@ -322,6 +318,128 @@ function loadDesktopWallpaper(onReady: (img: HTMLImageElement) => void): void {
 export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
   onSwitchVersion,
 }) => {
+  const { lang, toggleLang } = useLanguage();
+  const content = getLocalizedContent(lang);
+  const { heroContent, advantages, services, processSteps, cases, footerContent } = content;
+  const t = translations[lang].v2;
+  const isEn = lang === 'en';
+  const stickyNoteSrc = isEn
+    ? '/images/en/v16-sticky-note-en.png'
+    : '/images/v16-sticky-note.png';
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
+  const [emailCopied, setEmailCopied] = useState(false);
+  const [mailName, setMailName] = useState('');
+  const [mailFrom, setMailFrom] = useState('');
+  const [mailMessage, setMailMessage] = useState('');
+  const [mailHoney, setMailHoney] = useState('');
+  const [mailStatus, setMailStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const emailCopyTimerRef = useRef<number | null>(null);
+
+  const openEmailModal = (source: string) => {
+    setEmailCopied(false);
+    if (mailStatus === 'sent') {
+      setMailName('');
+      setMailFrom('');
+      setMailMessage('');
+    }
+    setMailStatus('idle');
+    setEmailModalOpen(true);
+    reachGoal('cta_order_click', { source });
+  };
+
+  const handleEmailSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (mailStatus === 'sending') return;
+    if (mailHoney.trim()) {
+      setMailStatus('sent');
+      return;
+    }
+
+    const trimmedName = mailName.trim();
+    const trimmedEmail = mailFrom.trim();
+    const trimmedMessage = mailMessage.trim();
+    if (!trimmedName || !trimmedEmail || !trimmedMessage) {
+      return;
+    }
+
+    setMailStatus('sending');
+    try {
+      const res = await fetch(FORMSUBMIT_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name: trimmedName,
+          email: trimmedEmail,
+          message: trimmedMessage,
+          _replyto: trimmedEmail,
+          _subject: `Portfolio Inquiry from ${trimmedName}`,
+          _captcha: 'false',
+          _template: 'table',
+          _honey: mailHoney,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && (data?.success === true || data?.success === 'true')) {
+        setMailStatus('sent');
+        setMailName('');
+        setMailFrom('');
+        setMailMessage('');
+        reachGoal('email_form_sent', { lang });
+      } else {
+        setMailStatus('error');
+      }
+    } catch {
+      setMailStatus('error');
+    }
+  };
+
+  const copyEmail = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(CONTACT_EMAIL);
+      } else {
+        throw new Error('Clipboard API unavailable');
+      }
+    } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = CONTACT_EMAIL;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        // Ignore clipboard fallback failures
+      }
+    }
+    setEmailCopied(true);
+    if (emailCopyTimerRef.current !== null) window.clearTimeout(emailCopyTimerRef.current);
+    emailCopyTimerRef.current = window.setTimeout(() => {
+      setEmailCopied(false);
+      emailCopyTimerRef.current = null;
+    }, 2000);
+  };
+
+  const primaryContactHref = isEn ? MAILTO_URL : footerContent.telegramLink;
+  const primaryContactLinkProps = isEn
+    ? {}
+    : { target: '_blank' as const, rel: 'noopener noreferrer' };
+  const handlePrimaryContactClick = (source: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.stopPropagation();
+    if (isEn) {
+      e.preventDefault();
+      openEmailModal(source);
+    } else {
+      reachGoal('cta_order_click', { source });
+    }
+  };
+
   const [windows, setWindows] = useState<Record<WindowId, WinState>>(INITIAL_WINDOWS);
   const [topZ, setTopZ] = useState(25);
   const [selectedIcon, setSelectedIcon] = useState<WindowId | null>(null);
@@ -337,7 +455,9 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
   const [bootFading, setBootFading] = useState(false);
   const [clock, setClock] = useState('01:05');
 
-  const [previewCase, setPreviewCase] = useState<CaseItem | null>(null);
+  const [previewCaseId, setPreviewCaseId] = useState<number | null>(null);
+  const previewCase =
+    previewCaseId !== null ? cases.find((project) => project.id === previewCaseId) ?? null : null;
   const [stickyZoomed, setStickyZoomed] = useState(false);
 
   const [servicesTab, setServicesTab] = useState<number>(0);
@@ -490,8 +610,18 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
     return () => {
       if (turnOnTimerRef.current !== null) window.clearTimeout(turnOnTimerRef.current);
       if (shutdownTimerRef.current !== null) window.clearTimeout(shutdownTimerRef.current);
+      if (emailCopyTimerRef.current !== null) window.clearTimeout(emailCopyTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!emailModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setEmailModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [emailModalOpen]);
 
   useEffect(() => {
     if (!stickyZoomed) return;
@@ -505,7 +635,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
   useEffect(() => {
     if (!previewCase) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPreviewCase(null);
+      if (e.key === 'Escape') setPreviewCaseId(null);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -536,6 +666,33 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
       ...SERVICE_ICONS,
       ...PROCESS_STEP_ICONS,
     ];
+    const desktopLocalizedAssets = isEn
+      ? [
+          '/images/en/v11-normal-en-about.png',
+          '/images/en/v11-normal-en-cases.png',
+          '/images/en/v11-normal-en-services.png',
+          '/images/en/v11-normal-en-process.png',
+          '/images/en/v11-normal-en-contacts.png',
+          '/images/en/v11-pressed-en-about.png',
+          '/images/en/v11-pressed-en-cases.png',
+          '/images/en/v11-pressed-en-services.png',
+          '/images/en/v11-pressed-en-process.png',
+          '/images/en/v11-pressed-en-contacts.png',
+          '/images/en/v16-order-en.png',
+          '/images/en/v16-hover-order-en.png',
+          '/images/en/v16-pressed-order-en.png',
+          '/images/en/v16-sticky-note-en.png',
+        ]
+      : [
+          '/images/v11-pressed-about.png',
+          '/images/v11-pressed-cases.png',
+          '/images/v11-pressed-services.png',
+          '/images/v11-pressed-process.png',
+          '/images/v11-pressed-contacts.png',
+          '/images/v16-hover-order.png',
+          '/images/v16-pressed-order.png',
+          '/images/v16-sticky-note.png',
+        ];
     const assets = mobileBoot
       ? ['/images/desktop-wallpaper-dog.jpg', '/images/nokia-keychain.png', ...coreMotifIcons]
       : [
@@ -548,15 +705,8 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
           '/images/v18-fishbowl-poster.jpg',
           '/images/v18-fishbowl-video-mask.png',
           '/images/v13-monitor-left-occluder.png',
-          '/images/v11-pressed-about.png',
-          '/images/v11-pressed-cases.png',
-          '/images/v11-pressed-services.png',
-          '/images/v11-pressed-process.png',
-          '/images/v11-pressed-contacts.png',
-          '/images/v16-hover-order.png',
-          '/images/v16-pressed-order.png',
-          '/images/v16-sticky-note.png',
           '/images/v16-call-phone-sticker.png',
+          ...desktopLocalizedAssets,
           ...coreMotifIcons,
         ];
     const rampDuration = mobileBoot ? 520 : 920;
@@ -870,9 +1020,10 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
     const updateClock = () => {
       const now = new Date();
       setClock(
-        now.toLocaleTimeString('ru-RU', {
+        now.toLocaleTimeString('en-GB', {
           hour: '2-digit',
           minute: '2-digit',
+          hour12: false,
         })
       );
     };
@@ -1209,10 +1360,10 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
       icon: <PixelTelegramIcon size={26} />,
     },
     {
-      title: 'THREADS',
-      sub: '',
-      link: footerContent.socials[0].link,
-      icon: <PixelThreadsIcon size={26} />,
+      title: 'EMAIL',
+      sub: 'vmemememev@gmail.com',
+      link: 'mailto:vmemememev@gmail.com',
+      icon: <PixelEmailIcon size={26} />,
     },
     {
       title: 'INSTAGRAM',
@@ -1354,7 +1505,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
               <span
                 className={`${mobile ? 'text-[13px]' : 'text-[12.5px]'} font-bold truncate`}
               >
-                {win.title}
+                {t.windowTitles[win.id]}
               </span>
             </div>
 
@@ -1369,7 +1520,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                     minimizeWindow(win.id);
                   }}
                   className={tbBtnClass}
-                  title="Свернуть"
+                  title={t.controls.minimize}
                 >
                   <PixelMinimizeGlyph size={mobile ? 14 : 9} />
                 </button>
@@ -1384,7 +1535,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                       toggleMaximizeWindow(win.id);
                     }}
                     className={tbBtnClass}
-                    title={win.isMaximized ? 'Восстановить' : 'Развернуть'}
+                    title={win.isMaximized ? t.controls.restore : t.controls.maximize}
                   >
                     <PixelMaximizeGlyph isMaximized={win.isMaximized} size={mobile ? 14 : 9} />
                   </button>
@@ -1396,7 +1547,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                     openWindow('about');
                   }}
                   className={tbBtnClass}
-                  title="Справка"
+                  title={t.controls.help}
                 >
                   <PixelHelpGlyph size={mobile ? 14 : 9} />
                 </button>
@@ -1407,7 +1558,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                   closeWindow(win.id);
                 }}
                 className={mobile ? tbBtnClass : `${tbBtnClass} ml-[1px]`}
-                title="Закрыть"
+                title={t.controls.close}
               >
                 <PixelCloseGlyph size={mobile ? 14 : 9} />
               </button>
@@ -1415,7 +1566,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
           </div>
 
           {/* ======================================================
-              WINDOW 1: ОБО МНЕ
+              WINDOW 1: ABOUT
           ====================================================== */}
           {win.id === 'about' && (
             <div
@@ -1427,7 +1578,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                 <div className="flex gap-3 items-start">
                   <img
                     src="/images/about-photo.jpg"
-                    alt="Мелания Ваниосова"
+                    alt={t.about.photoAlt}
                     className="w-[90px] h-[104px] object-cover object-center border border-[#808080] shrink-0"
                   />
                   <div
@@ -1443,7 +1594,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                         mobile ? 'text-[13px]' : 'text-[12.5px]'
                       } text-[#111111]`}
                     >
-                      Веб-дизайнер / UX &amp; UI
+                      {t.about.role}
                     </div>
                     <div
                       className={`pt-1 space-y-1 ${
@@ -1453,14 +1604,16 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                       } text-[#000000]`}
                     >
                       <div>
-                        <span className="font-bold">Опыт:</span> 3 года
+                        <span className="font-bold">{t.about.experienceLabel}</span>{' '}
+                        {t.about.experienceValue}
                       </div>
                       <div>
-                        <span className="font-bold">Местоположение:</span> Тайланд
+                        <span className="font-bold">{t.about.locationLabel}</span>{' '}
+                        {t.about.locationValue}
                       </div>
                       <div>
-                        <span className="font-bold">Стек:</span> Figma, Tilda, Webflow,
-                        кастомный код, AI
+                        <span className="font-bold">{t.about.stackLabel}</span>{' '}
+                        {t.about.stackValue}
                       </div>
                     </div>
                   </div>
@@ -1468,7 +1621,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
 
                 <div className="space-y-1.5 pt-1">
                   <div className="font-bold text-[13.5px] text-[#000000]">
-                    Преимущества
+                    {t.about.advantagesTitle}
                   </div>
                   <div className="divide-y divide-[#808080]/55">
                     {advantages.map((adv, idx) => {
@@ -1513,23 +1666,23 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                 } shrink-0`}
               >
                 <a
-                  href={footerContent.telegramLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={primaryContactHref}
+                  {...primaryContactLinkProps}
+                  onClick={handlePrimaryContactClick('about_cta')}
                   className={`win98-btn win98-btn-default ${
                     mobile
                       ? 'h-[36px] min-w-[116px] px-5 text-[13.5px]'
                       : 'px-3.5 py-1 text-[12.5px]'
                   } font-bold no-underline`}
                 >
-                  Связаться
+                  {t.about.contactCta}
                 </a>
               </div>
             </div>
           )}
 
           {/* ======================================================
-              WINDOW 2: КЕЙСЫ (2x2 Square Cards; Tap on Mobile / Hover on Desktop)
+              WINDOW 2: CASES (2x2 Square Cards; Tap on Mobile / Hover on Desktop)
           ====================================================== */}
           {win.id === 'cases' && (
             <div
@@ -1544,8 +1697,8 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
               >
                 {(
                   [
-                    { id: 'all', label: 'Все кейсы' },
-                    { id: 'ai', label: 'Кейсы с AI' },
+                    { id: 'all', label: t.cases.allTab },
+                    { id: 'ai', label: t.cases.aiTab },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -1593,7 +1746,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                                       case_id: project.id,
                                       title: project.title,
                                     });
-                                    setPreviewCase(project);
+                                    setPreviewCaseId(project.id);
                                   }}
                                   className="block w-full h-full p-0 border-0 bg-transparent text-left focus:outline-none"
                                 >
@@ -1639,11 +1792,11 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                                           case_id: project.id,
                                           title: project.title,
                                         });
-                                        setPreviewCase(project);
+                                        setPreviewCaseId(project.id);
                                       }}
                                       className="win98-btn win98-btn-default px-3 py-1.5 text-[12px] font-bold"
                                     >
-                                      Открыть макет
+                                      {t.cases.viewMockup}
                                     </button>
                                   ) : (
                                     <a
@@ -1658,7 +1811,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                                       }
                                       className="win98-btn win98-btn-default px-3 py-1.5 text-[12px] font-bold no-underline"
                                     >
-                                      Открыть сайт
+                                      {t.cases.visitSite}
                                     </a>
                                   )}
                                 </div>
@@ -1684,11 +1837,11 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                                     case_id: project.id,
                                     title: project.title,
                                   });
-                                  setPreviewCase(project);
+                                  setPreviewCaseId(project.id);
                                 }}
                                 className="win98-btn win98-btn-default w-full h-[34px] px-2 text-[12px] font-bold"
                               >
-                                Открыть макет
+                                {t.cases.viewMockup}
                               </button>
                             ) : (
                               <a
@@ -1703,7 +1856,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                                 }
                                 className="win98-btn win98-btn-default w-full h-[34px] px-2 text-[12px] font-bold no-underline"
                               >
-                                Открыть сайт
+                                {t.cases.visitSite}
                               </a>
                             ))}
                         </div>
@@ -1714,23 +1867,23 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
 
               <div className="flex items-center justify-end gap-2 shrink-0">
                 <a
-                  href={footerContent.telegramLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={primaryContactHref}
+                  {...primaryContactLinkProps}
+                  onClick={handlePrimaryContactClick('cases_cta')}
                   className={`win98-btn win98-btn-default ${
                     mobile
                       ? 'h-[36px] min-w-[116px] px-5 text-[13.5px]'
                       : 'px-3.5 py-1 text-[12.5px]'
                   } font-bold no-underline`}
                 >
-                  Связаться
+                  {t.cases.contactCta}
                 </a>
               </div>
             </div>
           )}
 
           {/* ======================================================
-              WINDOW 3: УСЛУГИ ("Все цены" = Pure Text Without Inner Buttons)
+              WINDOW 3: SERVICES ("All prices" = Pure Text Without Inner Buttons)
           ====================================================== */}
           {win.id === 'services' && (
             <div
@@ -1743,10 +1896,9 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                     : 'flex items-center flex-wrap gap-1.5 pb-2'
                 } shrink-0`}
               >
-                {['Сайт', 'Лендинг', 'Магазин', 'Брендинг', 'Все цены'].map(
-                  (label, idx) => (
+                {t.services.tabs.map((label, idx) => (
                     <button
-                      key={label}
+                      key={idx}
                       type="button"
                       onClick={() => setServicesTab(idx)}
                       className={`win98-btn ${
@@ -1792,14 +1944,16 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                     <div className="grid grid-cols-2 gap-3 pt-1 text-[13px]">
                       <div>
                         <div className="text-[12px] text-[#111111] mb-0.5">
-                          Срок разработки
+                          {t.services.timelineLabel}
                         </div>
                         <div className="font-bold text-[14px] text-[#000000]">
                           {services[servicesTab].timeframe}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[12px] text-[#111111] mb-0.5">Стоимость</div>
+                        <div className="text-[12px] text-[#111111] mb-0.5">
+                          {t.services.pricingLabel}
+                        </div>
                         <div className="font-bold text-[14px] text-[#000080]">
                           {services[servicesTab].price}
                         </div>
@@ -1842,23 +1996,23 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
 
               <div className="flex items-center justify-end gap-2 pt-2 shrink-0">
                 <a
-                  href={footerContent.telegramLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={primaryContactHref}
+                  {...primaryContactLinkProps}
+                  onClick={handlePrimaryContactClick('services_cta')}
                   className={`win98-btn win98-btn-default ${
                     mobile
                       ? 'h-[36px] min-w-[116px] px-5 text-[13.5px]'
                       : 'px-4 py-1 text-[12.5px]'
                   } font-bold no-underline`}
                 >
-                  Связаться
+                  {t.services.contactCta}
                 </a>
               </div>
             </div>
           )}
 
           {/* ======================================================
-              WINDOW 4: ЭТАПЫ
+              WINDOW 4: PROCESS
           ====================================================== */}
           {win.id === 'process' && (
             <div
@@ -1873,11 +2027,11 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                   />
                   <div className="flex-1 min-w-0 leading-tight">
                     <div className="font-bold text-[13.5px] truncate text-[#000000]">
-                      Этап {processSteps[processIdx].number} из 05:{' '}
+                      {t.process.stepLabel(processSteps[processIdx].number)}{' '}
                       {processSteps[processIdx].title}
                     </div>
                     <div className="text-[12px] text-[#111111]">
-                      Готовность проекта: {(processIdx + 1) * 20}%
+                      {t.process.progressLabel((processIdx + 1) * 20)}
                     </div>
                   </div>
                 </div>
@@ -1949,7 +2103,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                     onChange={(e) => setContractChecked(e.target.checked)}
                     className={mobile ? 'w-4 h-4 shrink-0' : undefined}
                   />
-                  <span>Работа по договору и согласованным срокам</span>
+                  <span>{t.process.contractLabel}</span>
                 </label>
               </div>
 
@@ -1963,7 +2117,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                         : 'px-3 py-1 text-[12.5px]'
                     }`}
                   >
-                    &lt; Назад
+                    {t.process.backBtn}
                   </button>
                 )}
                 {processIdx < processSteps.length - 1 && (
@@ -1977,64 +2131,77 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                         : 'px-3 py-1 text-[12.5px]'
                     }`}
                   >
-                    Далее &gt;
+                    {t.process.nextBtn}
                   </button>
                 )}
                 <a
-                  href={footerContent.telegramLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={primaryContactHref}
+                  {...primaryContactLinkProps}
+                  onClick={handlePrimaryContactClick('process_cta')}
                   className={`win98-btn win98-btn-default ${
                     mobile
                       ? 'h-[36px] min-w-[92px] px-3 text-[13px] whitespace-nowrap'
                       : 'px-3.5 py-1 text-[12.5px]'
                   } font-bold no-underline`}
                 >
-                  Связаться
+                  {t.process.contactCta}
                 </a>
               </div>
             </div>
           )}
 
           {/* ======================================================
-              WINDOW 5: КОНТАКТЫ
+              WINDOW 5: CONTACTS
           ====================================================== */}
           {win.id === 'contacts' && (
             <div
               className={`${bodyGrowClass} flex items-center justify-center p-3 overflow-y-auto retro-scrollbar bg-[#c0c0c0] text-[#000000]`}
             >
               <div className="flex flex-col gap-2 w-full max-w-[380px]">
-                {contactTiles.map((tile) => (
-                  <a
-                    key={tile.title}
-                    href={tile.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`win98-btn w-full ${
-                      mobile ? 'h-[44px] px-4' : 'h-[44px] px-3.5'
-                    } flex items-center justify-between no-underline`}
-                    style={{ justifyContent: 'space-between' }}
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      {tile.icon}
-                      <span className="font-bold text-[13px] tracking-wide text-[#000000]">
-                        {tile.title}
+                {contactTiles.map((tile) => {
+                  const isMailto = tile.link.startsWith('mailto:');
+                  return (
+                    <a
+                      key={tile.title}
+                      href={tile.link}
+                      target={isMailto ? undefined : '_blank'}
+                      rel={isMailto ? undefined : 'noopener noreferrer'}
+                      onClick={
+                        isMailto
+                          ? (e) => {
+                              e.preventDefault();
+                              openEmailModal('contacts_email');
+                            }
+                          : undefined
+                      }
+                      className={`win98-btn w-full ${
+                        mobile ? 'h-[44px] px-4' : 'h-[44px] px-3.5'
+                      } flex items-center justify-between no-underline`}
+                      style={{ justifyContent: 'space-between' }}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        {tile.icon}
+                        <span className="font-bold text-[13px] tracking-wide text-[#000000] shrink-0">
+                          {tile.title}
+                        </span>
+                        {tile.sub && (
+                          <span className="text-[12.5px] text-[#000080] truncate">
+                            {tile.sub}
+                          </span>
+                        )}
                       </span>
-                      {tile.sub && (
-                        <span className="text-[12.5px] text-[#000080]">{tile.sub}</span>
-                      )}
-                    </span>
-                    <span className="font-bold text-[13px] text-[#000000] shrink-0">
-                      -&gt;
-                    </span>
-                  </a>
-                ))}
+                      <span className="font-bold text-[13px] text-[#000000] shrink-0 ml-2">
+                        -&gt;
+                      </span>
+                    </a>
+                  );
+                })}
               </div>
             </div>
           )}
 
           {/* ======================================================
-              WINDOW 6: КОРЗИНА
+              WINDOW 6: RECYCLE BIN
           ====================================================== */}
           {win.id === 'trash' && (
             <div
@@ -2051,9 +2218,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                     mobile ? 'text-[13.5px] leading-[1.4]' : 'text-[13px] leading-[1.34]'
                   } text-[#000000]`}
                 >
-                  {trashEmptied
-                    ? 'Корзина очищена. Остались только продуманные сайты и чистая типографика.'
-                    : 'В корзине лежат: скучные шаблонные сайты, сорванные дедлайны и сломанная мобильная верстка.'}
+                  {trashEmptied ? t.trash.emptyText : t.trash.filledText}
                 </p>
               </div>
 
@@ -2066,7 +2231,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                       : 'px-4 py-1 text-[12.5px]'
                   }`}
                 >
-                  Супер
+                  {t.trash.okBtn}
                 </button>
                 <button
                   onClick={() => setTrashEmptied(true)}
@@ -2076,14 +2241,14 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                       : 'px-3.5 py-1 text-[12.5px]'
                   }`}
                 >
-                  Очистить
+                  {t.trash.emptyBtn}
                 </button>
               </div>
             </div>
           )}
 
           {/* ======================================================
-              WINDOW 8: САПЁР
+              WINDOW 8: MINESWEEPER
           ====================================================== */}
           {win.id === 'minesweeper' && (
             <div
@@ -2104,7 +2269,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                   className={`win98-btn ${
                     mobile ? 'w-[36px] h-[36px]' : 'w-[24px] h-[24px]'
                   }`}
-                  title="Новая игра"
+                  title={t.minesweeper.newGameTitle}
                 >
                   <PixelSmileyIcon
                     size={mobile ? 20 : 16}
@@ -2168,16 +2333,16 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
 
               <div className="text-[12px] text-center shrink-0 text-[#000000]">
                 {mineStatus === 'won'
-                  ? 'Победа! Все мины найдены.'
+                  ? t.minesweeper.won
                   : mineStatus === 'lost'
-                  ? 'Бум! Нажмите на смайлик.'
-                  : 'Классический Сапёр 8x8'}
+                  ? t.minesweeper.lost
+                  : t.minesweeper.playing}
               </div>
             </div>
           )}
 
           {/* ======================================================
-              WINDOW 9: ЗАВЕРШЕНИЕ РАБОТЫ
+              WINDOW 9: SHUT DOWN
           ====================================================== */}
           {win.id === 'shutdown' && (
             <div
@@ -2194,7 +2359,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                     mobile ? 'text-[13.5px]' : 'text-[13px]'
                   } text-[#000000]`}
                 >
-                  <div className="font-bold">Выберите нужное действие:</div>
+                  <div className="font-bold">{t.shutdown.heading}</div>
                   <label className={`flex items-center gap-2 ${mobile ? 'min-h-[38px]' : ''}`}>
                     <input
                       type="radio"
@@ -2203,7 +2368,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                       onChange={() => setShutdownAction('off')}
                       className={mobile ? 'w-4 h-4 shrink-0' : undefined}
                     />
-                    <span>Выключить экран монитора</span>
+                    <span>{t.shutdown.optionOff}</span>
                   </label>
                   <label className={`flex items-center gap-2 ${mobile ? 'min-h-[38px]' : ''}`}>
                     <input
@@ -2213,7 +2378,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                       onChange={() => setShutdownAction('siteV1')}
                       className={mobile ? 'w-4 h-4 shrink-0' : undefined}
                     />
-                    <span>Обычная версия сайта (v1)</span>
+                    <span>{t.shutdown.optionV1}</span>
                   </label>
                 </div>
               </div>
@@ -2247,7 +2412,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                       : 'px-4 py-1 text-[12.5px]'
                   }`}
                 >
-                  Да
+                  {t.shutdown.yesBtn}
                 </button>
                 <button
                   onClick={() => closeWindow('shutdown')}
@@ -2257,7 +2422,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                       : 'px-3.5 py-1 text-[12.5px]'
                   }`}
                 >
-                  Нет
+                  {t.shutdown.noBtn}
                 </button>
               </div>
             </div>
@@ -2305,7 +2470,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                   alt=""
                   className="w-[16px] h-[16px] win98-pixelated shrink-0"
                 />
-                <span className="truncate">Программы</span>
+                <span className="truncate">{t.startMenu.programs}</span>
               </span>
               <PixelArrowRightGlyph active={startSubmenu === 'programs'} />
             </button>
@@ -2321,7 +2486,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                     alt=""
                     className="w-[16px] h-[16px] win98-pixelated shrink-0"
                   />
-                  <span className="truncate">Обо мне</span>
+                  <span className="truncate">{t.startMenu.about}</span>
                 </button>
                 <button
                   onClick={() => openWindow('cases')}
@@ -2332,7 +2497,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                     alt=""
                     className="w-[16px] h-[16px] win98-pixelated shrink-0"
                   />
-                  <span className="truncate">Мои кейсы</span>
+                  <span className="truncate">{t.startMenu.cases}</span>
                 </button>
                 <button
                   onClick={() => openWindow('services')}
@@ -2343,7 +2508,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                     alt=""
                     className="w-[16px] h-[16px] win98-pixelated shrink-0"
                   />
-                  <span className="truncate">Услуги</span>
+                  <span className="truncate">{t.startMenu.services}</span>
                 </button>
                 <button
                   onClick={() => openWindow('process')}
@@ -2354,14 +2519,14 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                     alt=""
                     className="w-[16px] h-[16px] win98-pixelated shrink-0"
                   />
-                  <span className="truncate">Этапы работы</span>
+                  <span className="truncate">{t.startMenu.process}</span>
                 </button>
                 <button
                   onClick={() => openWindow('minesweeper')}
                   className="min-h-[40px] shrink-0 px-2.5 py-1.5 flex items-center gap-2 text-left active:bg-[#000080] active:text-white"
                 >
                   <PixelMinesweeperMenuIcon size={16} />
-                  <span className="truncate">Игры: Сапёр</span>
+                  <span className="truncate">{t.startMenu.minesweeper}</span>
                 </button>
               </div>
             )}
@@ -2380,7 +2545,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                   alt=""
                   className="w-[16px] h-[16px] win98-pixelated shrink-0"
                 />
-                <span className="truncate">Документы</span>
+                <span className="truncate">{t.startMenu.documents}</span>
               </span>
               <PixelArrowRightGlyph active={startSubmenu === 'documents'} />
             </button>
@@ -2392,9 +2557,9 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                     key={project.id}
                     onClick={() => {
                       if (project.fullImage) {
-                        setPreviewCase(project);
+                        setPreviewCaseId(project.id);
                       } else {
-                        setPreviewCase(null);
+                        setPreviewCaseId(null);
                       }
                       openWindow('cases');
                     }}
@@ -2420,7 +2585,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                 alt=""
                 className="w-[16px] h-[16px] win98-pixelated shrink-0"
               />
-              <span className="truncate">Контакты</span>
+              <span className="truncate">{t.startMenu.contacts}</span>
             </button>
 
             <button
@@ -2428,7 +2593,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
               className="min-h-[40px] shrink-0 px-3 py-1.5 mt-0.5 flex items-center gap-2 text-left active:bg-[#000080] active:text-white"
             >
               <PixelShutdownIcon size={16} />
-              <span className="truncate">Выход...</span>
+              <span className="truncate">{t.startMenu.shutdown}</span>
             </button>
           </div>
         </div>
@@ -2474,7 +2639,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                   alt=""
                   className="w-[16px] h-[16px] win98-pixelated shrink-0"
                 />
-                <span className="truncate">Программы</span>
+                <span className="truncate">{t.startMenu.programs}</span>
               </span>
               <PixelArrowRightGlyph active={startSubmenu === 'programs'} />
             </button>
@@ -2496,7 +2661,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                   alt=""
                   className="w-[16px] h-[16px] win98-pixelated shrink-0"
                 />
-                <span className="truncate">Документы</span>
+                <span className="truncate">{t.startMenu.documents}</span>
               </span>
               <PixelArrowRightGlyph active={startSubmenu === 'documents'} />
             </button>
@@ -2511,7 +2676,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                 alt=""
                 className="w-[16px] h-[16px] win98-pixelated shrink-0"
               />
-              <span className="truncate">Контакты</span>
+              <span className="truncate">{t.startMenu.contacts}</span>
             </button>
 
             <button
@@ -2520,7 +2685,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
               className="px-2 py-1 mt-1 flex items-center gap-1.5 text-left hover:bg-[#000080] hover:text-white"
             >
               <PixelShutdownIcon size={16} />
-              <span className="truncate">Выход...</span>
+              <span className="truncate">{t.startMenu.shutdown}</span>
             </button>
           </div>
         </div>
@@ -2536,7 +2701,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                 alt=""
                 className="w-[16px] h-[16px] win98-pixelated shrink-0"
               />
-              <span className="truncate">Обо мне</span>
+              <span className="truncate">{t.startMenu.about}</span>
             </button>
             <button
               onClick={() => openWindow('cases')}
@@ -2547,7 +2712,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                 alt=""
                 className="w-[16px] h-[16px] win98-pixelated shrink-0"
               />
-              <span className="truncate">Мои кейсы</span>
+              <span className="truncate">{t.startMenu.cases}</span>
             </button>
             <button
               onClick={() => openWindow('services')}
@@ -2558,7 +2723,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                 alt=""
                 className="w-[16px] h-[16px] win98-pixelated shrink-0"
               />
-              <span className="truncate">Услуги</span>
+              <span className="truncate">{t.startMenu.services}</span>
             </button>
             <button
               onClick={() => openWindow('process')}
@@ -2569,14 +2734,14 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                 alt=""
                 className="w-[16px] h-[16px] win98-pixelated shrink-0"
               />
-              <span className="truncate">Этапы работы</span>
+              <span className="truncate">{t.startMenu.process}</span>
             </button>
             <button
               onClick={() => openWindow('minesweeper')}
               className="px-2 py-1 flex items-center gap-1.5 text-left hover:bg-[#000080] hover:text-white"
             >
               <PixelMinesweeperMenuIcon size={16} />
-              <span className="truncate">Игры: Сапёр</span>
+              <span className="truncate">{t.startMenu.minesweeper}</span>
             </button>
           </div>
         )}
@@ -2588,9 +2753,9 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                 key={project.id}
                 onClick={() => {
                   if (project.fullImage) {
-                    setPreviewCase(project);
+                    setPreviewCaseId(project.id);
                   } else {
-                    setPreviewCase(null);
+                    setPreviewCaseId(null);
                   }
                   openWindow('cases');
                 }}
@@ -2656,7 +2821,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
               >
                 <div className="w-[7px] h-[7px] rounded-full bg-[#86efac] shadow-[0_0_12px_4px_rgba(34,197,94,0.65)] crt-afterglow-dot" />
                 <span className="mt-4 text-[13px] font-normal text-white/60">
-                  Нажмите на экран для включения
+                  {t.powerOnPrompt}
                 </span>
               </div>
             ) : (
@@ -2713,11 +2878,11 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                         color: '#0b1020',
                       }}
                     >
-                      <div>МЕЛАНИЯ</div>
-                      <div>ВАНИОСОВА</div>
+                      <div>{t.identityFirstName}</div>
+                      <div>{t.identityLastName}</div>
                     </div>
                     <div className="inline-block mt-2 px-3 py-[3.5px] bg-[#000080] text-white font-bold text-[15px]">
-                      дизайнер сайтов
+                      {t.identityRole}
                     </div>
                   </div>
 
@@ -2731,11 +2896,11 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                     }}
                     aria-pressed={isNokiaPlaying}
                     aria-label={
-                      isNokiaPlaying
-                        ? 'Брелок Nokia 3310 — идёт звонок, нажмите чтобы сбросить'
-                        : 'Брелок Nokia 3310 — позвонить'
+                      isNokiaPlaying ? t.nokia.keychainAriaPlaying : t.nokia.keychainAriaIdle
                     }
-                    title={isNokiaPlaying ? 'Сбросить звонок' : 'Позвонить'}
+                    title={
+                      isNokiaPlaying ? t.nokia.keychainTitlePlaying : t.nokia.keychainTitleIdle
+                    }
                     className="win98-keychain-btn absolute z-[8] p-0 border-0 bg-transparent focus:outline-none select-none w-[156px] min-[380px]:w-[166px] overflow-visible"
                     style={{
                       top: 'calc(env(safe-area-inset-top, 0px) - 54px)',
@@ -2752,7 +2917,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                       <div className="relative w-full">
                         <img
                           src="/images/nokia-keychain.png"
-                          alt="Брелок Nokia 3310"
+                          alt={t.nokia.keychainAlt}
                           draggable={false}
                           className="w-full h-auto block pointer-events-none select-none"
                         />
@@ -2854,6 +3019,9 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                         const isActive =
                           selectedIcon === item.id ||
                           (windows[item.id].isOpen && !windows[item.id].isMinimized);
+                        const label =
+                          t.compactIcons[item.id as keyof typeof t.compactIcons] ??
+                          t.windowTitles[item.id];
                         return (
                           <button
                             key={item.id}
@@ -2867,7 +3035,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                           >
                             <img
                               src={item.iconSrc}
-                              alt={item.label}
+                              alt={label}
                               draggable={false}
                               className={`w-[32px] h-[32px] object-contain win98-pixelated drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] ${
                                 isActive ? 'brightness-90' : ''
@@ -2885,7 +3053,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                                     }
                               }
                             >
-                              {item.label}
+                              {label}
                             </span>
                           </button>
                         );
@@ -2894,16 +3062,12 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
 
                     <a
                       data-click-sound="hardware"
-                      href={footerContent.telegramLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        reachGoal('cta_order_click', { source: 'mobile_cta' });
-                      }}
+                      href={primaryContactHref}
+                      {...primaryContactLinkProps}
+                      onClick={handlePrimaryContactClick('mobile_cta')}
                       className="win98-cta-orange pointer-events-auto px-7 h-[44px] min-w-[220px] text-[13.5px] tracking-[0.04em] uppercase no-underline"
                     >
-                      ЗАКАЗАТЬ САЙТ
+                      {t.mobileCta}
                     </a>
                   </div>
 
@@ -2941,7 +3105,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                 }`}
               >
                 <WinFlagIcon size={15} />
-                <span>Пуск</span>
+                <span>{t.startBtn}</span>
               </button>
 
               {singleOpenWindow && (
@@ -2961,14 +3125,25 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                   }`}
                 >
                   {renderWindowIcon(singleOpenWindow)}
-                  <span className="truncate">{singleOpenWindow.title}</span>
+                  <span className="truncate">{t.windowTitles[singleOpenWindow.id]}</span>
                 </button>
               )}
             </div>
 
-            <div className="win98-status-cell h-[32px] px-2.5 flex items-center gap-1.5 shrink-0 text-[12.5px] text-black select-none">
-              <TraySpeakerIcon size={14} />
-              <span>{clock}</span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={toggleLang}
+                aria-label={t.langSwitchAria}
+                title={t.langSwitchTitle}
+                className="w-[34px] h-[32px] bg-[#000080] hover:bg-[#1084d0] active:brightness-90 text-white font-bold text-[12px] tracking-[0.02em] border border-t-[#000040] border-l-[#000040] border-r-white border-b-white flex items-center justify-center shrink-0 select-none transition-colors"
+              >
+                {lang.toUpperCase()}
+              </button>
+              <div className="win98-status-cell h-[32px] px-2.5 flex items-center gap-1.5 shrink-0 text-[12.5px] text-black select-none">
+                <TraySpeakerIcon size={14} />
+                <span>{clock}</span>
+              </div>
             </div>
           </footer>
         </>
@@ -2990,7 +3165,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
         {/* LAYER 0: Warm Room Base (Original Left Nokia on Desktop, Under-PC Nokia on Monitor-Only) */}
         <img
           src={isMonitorOnly ? '/images/hero-room-v17.jpg' : '/images/hero-room-v16.jpg'}
-          alt="Рабочий стол с ретро-монитором"
+          alt={t.roomAlt}
           className="relative z-0 w-full h-full object-fill pointer-events-none select-none block"
           draggable={false}
         />
@@ -3137,7 +3312,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
               >
                 <div className="w-[6px] h-[6px] rounded-full bg-[#86efac] shadow-[0_0_12px_4px_rgba(34,197,94,0.65)] crt-afterglow-dot" />
                 <span className="mt-4 text-[12.5px] font-normal text-white/45 group-hover:text-white/80 transition-colors">
-                  Нажмите на экран для включения
+                  {t.powerOnPrompt}
                 </span>
               </div>
             ) : (
@@ -3185,11 +3360,11 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                           color: '#0b1020',
                         }}
                       >
-                        <div>МЕЛАНИЯ</div>
-                        <div>ВАНИОСОВА</div>
+                        <div>{t.identityFirstName}</div>
+                        <div>{t.identityLastName}</div>
                       </div>
                       <div className="inline-block mt-2 px-3 py-[3.5px] bg-[#000080] text-white font-bold text-[15.5px]">
-                        дизайнер сайтов
+                        {t.identityRole}
                       </div>
                     </div>
 
@@ -3197,6 +3372,9 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                     <div className="absolute top-[14px] right-[14px] z-[6] flex flex-col gap-2.5 w-[74px]">
                       {DESKTOP_ICONS.map((item) => {
                         const isSelected = selectedIcon === item.id;
+                        const label =
+                          t.desktopIcons[item.id as keyof typeof t.desktopIcons] ??
+                          t.windowTitles[item.id];
                         return (
                           <button
                             key={item.id}
@@ -3209,7 +3387,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                           >
                             <img
                               src={item.iconSrc}
-                              alt={item.label}
+                              alt={label}
                               draggable={false}
                               className={`w-[32px] h-[32px] object-contain win98-pixelated drop-shadow-[0_1px_2px_rgba(0,0,0,0.75)] transition-transform duration-75 group-hover:brightness-110 group-hover:-translate-y-[1px] ${
                                 isSelected ? 'brightness-90' : ''
@@ -3230,7 +3408,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                                     }
                               }
                             >
-                              {item.label}
+                              {label}
                             </span>
                           </button>
                         );
@@ -3262,7 +3440,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                         }`}
                       >
                         <WinFlagIcon size={14} />
-                        <span>Пуск</span>
+                        <span>{t.startBtn}</span>
                       </button>
 
                       {singleOpenWindow && (
@@ -3281,14 +3459,25 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                           }`}
                         >
                           {renderWindowIcon(singleOpenWindow)}
-                          <span className="truncate">{singleOpenWindow.title}</span>
+                          <span className="truncate">{t.windowTitles[singleOpenWindow.id]}</span>
                         </button>
                       )}
                     </div>
 
-                    <div className="win98-status-cell h-[19px] px-1.5 flex items-center gap-1 shrink-0 text-[11.5px] text-black select-none">
-                      <TraySpeakerIcon size={14} />
-                      <span>{clock}</span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={toggleLang}
+                        aria-label={t.langSwitchAria}
+                        title={t.langSwitchTitle}
+                        className="w-[22px] h-[19px] bg-[#000080] hover:bg-[#1084d0] active:brightness-90 text-white font-bold text-[10.5px] leading-none border border-t-[#000040] border-l-[#000040] border-r-white border-b-white flex items-center justify-center shrink-0 select-none transition-colors"
+                      >
+                        {lang.toUpperCase()}
+                      </button>
+                      <div className="win98-status-cell h-[19px] px-1.5 flex items-center gap-1 shrink-0 text-[11.5px] text-black select-none">
+                        <TraySpeakerIcon size={14} />
+                        <span>{clock}</span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -3374,8 +3563,8 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
             reachGoal('sticky_note_open');
             setStickyZoomed(true);
           }}
-          aria-label="Увеличить стикер: сайты для бизнеса с продуманной структурой и визуалом"
-          title="Нажмите, чтобы приблизить стикер"
+          aria-label={t.stickyNote.openAria}
+          title={t.stickyNote.openTitle}
           style={
             isMonitorOnly
               ? {
@@ -3398,8 +3587,8 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
           }`}
         >
           <img
-            src="/images/v16-sticky-note.png"
-            alt="Сайты для бизнеса с продуманной структурой и визуалом"
+            src={stickyNoteSrc}
+            alt={t.stickyNote.alt}
             className="w-full h-full object-contain pointer-events-none select-none block"
             draggable={false}
           />
@@ -3443,6 +3632,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
             powerOn &&
             windows[btn.id].isOpen &&
             !windows[btn.id].isMinimized;
+          const btnLabel = t.topButtons[btn.id];
           return (
             <button
               key={btn.id}
@@ -3456,11 +3646,21 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                 height: '2.4416%',
               }}
               className="group absolute z-30 block p-0 border-0 bg-transparent focus:outline-none overflow-visible hover:brightness-[1.04]"
-              title={btn.label}
-              aria-label={btn.label}
+              title={btnLabel}
+              aria-label={btnLabel}
             >
+              {isEn && (
+                <img
+                  src={btn.normalEnSrc}
+                  alt=""
+                  draggable={false}
+                  className={`absolute inset-0 w-full h-full object-fill pointer-events-none select-none block transition-opacity duration-75 ${
+                    isOpenActive ? 'opacity-0' : 'opacity-100 group-active:opacity-0'
+                  }`}
+                />
+              )}
               <img
-                src={btn.pressedSrc}
+                src={isEn ? btn.pressedEnSrc : btn.pressedSrc}
                 alt=""
                 draggable={false}
                 style={{
@@ -3479,14 +3679,13 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
         })}
 
         {/* ============================================================
-            LAYER 3B: RECESSED 3D HARDWARE "ЗАКАЗАТЬ САЙТ" BUTTON + HOVER/PRESSED STATES
+            LAYER 3B: RECESSED 3D HARDWARE ORDER CTA BUTTON + HOVER/PRESSED STATES
         ============================================================ */}
         <a
           data-click-sound="hardware"
-          href={footerContent.telegramLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => reachGoal('cta_order_click', { source: 'desktop_cta' })}
+          href={primaryContactHref}
+          {...primaryContactLinkProps}
+          onClick={handlePrimaryContactClick('desktop_cta')}
           style={{
             left: '43.8981%',
             top: '68.3121%',
@@ -3494,17 +3693,25 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
             height: '4.7771%',
           }}
           className="group absolute z-30 block overflow-visible focus:outline-none"
-          title="Заказать сайт в Telegram (@melanchonie)"
-          aria-label="Заказать сайт в Telegram (@melanchonie)"
+          title={t.orderButton.title}
+          aria-label={t.orderButton.aria}
         >
+          {isEn && (
+            <img
+              src="/images/en/v16-order-en.png"
+              alt=""
+              draggable={false}
+              className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none block opacity-100 group-hover:opacity-0 group-active:opacity-0 transition-opacity duration-100"
+            />
+          )}
           <img
-            src="/images/v16-hover-order.png"
+            src={isEn ? '/images/en/v16-hover-order-en.png' : '/images/v16-hover-order.png'}
             alt=""
             draggable={false}
             className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none block opacity-0 group-hover:opacity-100 group-active:opacity-0 transition-opacity duration-100"
           />
           <img
-            src="/images/v16-pressed-order.png"
+            src={isEn ? '/images/en/v16-pressed-order-en.png' : '/images/v16-pressed-order.png'}
             alt=""
             draggable={false}
             className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none block opacity-0 group-active:opacity-100 transition-opacity duration-75"
@@ -3526,12 +3733,8 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
             }
           }}
           aria-pressed={isNokiaPlaying}
-          aria-label={
-            isNokiaPlaying
-              ? 'Nokia 3310 — идёт звонок, нажмите чтобы сбросить'
-              : 'Nokia 3310 — позвонить'
-          }
-          title={isNokiaPlaying ? 'Сбросить звонок' : 'Позвонить на Nokia 3310'}
+          aria-label={isNokiaPlaying ? t.nokia.desktopAriaPlaying : t.nokia.desktopAriaIdle}
+          title={isNokiaPlaying ? t.nokia.desktopTitlePlaying : t.nokia.desktopTitleIdle}
           style={
             isMonitorOnly
               ? {
@@ -3574,7 +3777,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Стикер: сайты для бизнеса с продуманной структурой и визуалом"
+          aria-label={t.stickyNote.dialogAria}
           onClick={() => setStickyZoomed(false)}
           className="fixed inset-0 z-[180] bg-black/65 backdrop-blur-[3px] flex flex-col items-center justify-center p-6 sticky-backdrop-in"
         >
@@ -3584,8 +3787,8 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
               e.stopPropagation();
               setStickyZoomed(false);
             }}
-            aria-label="Закрыть"
-            title="Закрыть"
+            aria-label={t.stickyNote.closeAria}
+            title={t.stickyNote.closeAria}
             className={`win98-btn absolute top-4 right-4 z-10 ${
               isMobile ? 'w-[36px] h-[36px]' : 'w-[32px] h-[32px]'
             }`}
@@ -3593,8 +3796,8 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
             <PixelCloseGlyph size={isMobile ? 18 : 14} />
           </button>
           <img
-            src="/images/v16-sticky-note.png"
-            alt="Сайты для бизнеса с продуманной структурой и визуалом"
+            src={stickyNoteSrc}
+            alt={t.stickyNote.alt}
             draggable={false}
             onClick={() => setStickyZoomed(false)}
             className="w-[min(86vw,460px)] max-h-[82vh] h-auto object-contain select-none sticky-zoom-in cursor-pointer"
@@ -3609,8 +3812,8 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Макет сайта: ${previewCase.title}`}
-          onClick={() => setPreviewCase(null)}
+          aria-label={t.cases.viewerDialogAria(previewCase.title)}
+          onClick={() => setPreviewCaseId(null)}
           className="fixed inset-0 z-[1050] bg-black/72 backdrop-blur-[3px] flex items-center justify-center p-2 sm:p-5 md:p-7 win98-root sticky-backdrop-in"
         >
           <div
@@ -3626,14 +3829,14 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                   className="w-[16px] h-[16px] win98-pixelated shrink-0"
                 />
                 <span className="font-bold text-[13px] truncate">
-                  {previewCase.title} — Просмотр макета
+                  {previewCase.title} — {t.cases.viewerTitleSuffix}
                 </span>
               </span>
               <button
                 type="button"
-                onClick={() => setPreviewCase(null)}
-                aria-label="Закрыть просмотр макета"
-                title="Закрыть"
+                onClick={() => setPreviewCaseId(null)}
+                aria-label={t.cases.viewerCloseAria}
+                title={t.cases.closeBtn}
                 className="win98-btn win98-mine-cell w-[24px] h-[22px] sm:w-[22px] sm:h-[20px] p-0 shrink-0"
               >
                 <PixelCloseGlyph size={isMobile ? 12 : 10} />
@@ -3657,26 +3860,203 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
                 rel="noopener noreferrer"
                 className="win98-btn px-3 h-[30px] text-[12.5px] no-underline"
               >
-                Открыть в новой вкладке ↗
+                {t.cases.openInNewTab}
               </a>
               <div className="flex items-center gap-2">
                 <a
-                  href={footerContent.telegramLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => reachGoal('cta_order_click', { source: 'mockup_viewer' })}
+                  href={primaryContactHref}
+                  {...primaryContactLinkProps}
+                  onClick={handlePrimaryContactClick('mockup_viewer')}
                   className="win98-btn px-3.5 h-[30px] text-[12.5px] font-bold no-underline"
                 >
-                  Связаться
+                  {t.cases.contactCta}
                 </a>
                 <button
                   type="button"
-                  onClick={() => setPreviewCase(null)}
+                  onClick={() => setPreviewCaseId(null)}
                   className="win98-btn win98-btn-default px-4 h-[30px] text-[12.5px] font-bold"
                 >
-                  Закрыть
+                  {t.cases.closeBtn}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================
+          WIN98 EMAIL COMPOSER DIALOG (IN-PAGE SEND + GMAIL/COPY FALLBACK)
+      ============================================================ */}
+      {emailModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.emailModal.dialogAria}
+          onClick={() => setEmailModalOpen(false)}
+          className="fixed inset-0 z-[1150] bg-black/55 flex items-center justify-center p-3 win98-root"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[430px] max-h-[90dvh] win98-outset p-[3px] flex flex-col shadow-[4px_6px_22px_rgba(0,0,0,0.58)]"
+          >
+            {/* Titlebar */}
+            <div className="bg-gradient-to-r from-[#000080] to-[#1084d0] text-white px-2 py-[3px] flex items-center justify-between gap-2 select-none shrink-0">
+              <span className="flex items-center gap-1.5 min-w-0">
+                <PixelEmailIcon size={15} />
+                <span className="font-bold text-[12.5px] truncate">{t.emailModal.title}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setEmailModalOpen(false)}
+                aria-label={t.emailModal.closeBtn}
+                className="win98-btn win98-mine-cell w-[20px] h-[18px] p-0 shrink-0"
+              >
+                <PixelCloseGlyph size={9} />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-3 overflow-y-auto retro-scrollbar text-[12.5px] leading-[1.4] text-black">
+              {mailStatus === 'sent' ? (
+                <div className="flex flex-col items-center text-center gap-3 py-4 px-2">
+                  <PixelEmailIcon size={36} />
+                  <div className="font-bold text-[15px] text-[#000080]">
+                    {t.emailModal.successTitle}
+                  </div>
+                  <p className="m-0 max-w-[320px] text-[13px] leading-[1.45]">
+                    {t.emailModal.successText}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setEmailModalOpen(false)}
+                    className="win98-btn win98-btn-default px-6 h-[30px] text-[12.5px] font-bold mt-1"
+                  >
+                    {t.emailModal.doneBtn}
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleEmailSubmit} className="flex flex-col gap-2.5">
+                  <p className="m-0 text-[12.5px]">{t.emailModal.subtitle}</p>
+
+                  {/* To row */}
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-bold text-[12px] w-[72px] shrink-0">
+                      {t.emailModal.toLabel}
+                    </span>
+                    <input
+                      type="text"
+                      readOnly
+                      value={CONTACT_EMAIL}
+                      onFocus={(e) => e.currentTarget.select()}
+                      className="win98-sunken bg-[#efefef] text-[#000080] font-bold text-[13px] min-[1032px]:text-[12.5px] px-2 h-[28px] flex-1 min-w-0 select-all focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void copyEmail();
+                      }}
+                      className="win98-btn px-2.5 h-[28px] text-[12px] font-bold shrink-0 whitespace-nowrap"
+                    >
+                      {emailCopied ? t.emailModal.copiedBtn : t.emailModal.copyBtn}
+                    </button>
+                  </div>
+
+                  {/* Honeypot bot trap */}
+                  <input
+                    type="text"
+                    name="_honey"
+                    value={mailHoney}
+                    onChange={(e) => setMailHoney(e.target.value)}
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    className="hidden"
+                  />
+
+                  {/* Name field */}
+                  <label className="flex items-center gap-1.5">
+                    <span className="font-bold text-[12px] w-[72px] shrink-0">
+                      {t.emailModal.nameLabel}
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      disabled={mailStatus === 'sending'}
+                      value={mailName}
+                      onChange={(e) => setMailName(e.target.value)}
+                      placeholder={t.emailModal.namePlaceholder}
+                      className="win98-sunken bg-white text-black text-[16px] min-[1032px]:text-[12.5px] px-2 h-[32px] min-[1032px]:h-[28px] flex-1 min-w-0 select-text focus:outline-none disabled:opacity-60"
+                    />
+                  </label>
+
+                  {/* Sender email field */}
+                  <label className="flex items-center gap-1.5">
+                    <span className="font-bold text-[12px] w-[72px] shrink-0">
+                      {t.emailModal.emailLabel}
+                    </span>
+                    <input
+                      type="email"
+                      required
+                      disabled={mailStatus === 'sending'}
+                      value={mailFrom}
+                      onChange={(e) => setMailFrom(e.target.value)}
+                      placeholder={t.emailModal.emailPlaceholder}
+                      className="win98-sunken bg-white text-black text-[16px] min-[1032px]:text-[12.5px] px-2 h-[32px] min-[1032px]:h-[28px] flex-1 min-w-0 select-text focus:outline-none disabled:opacity-60"
+                    />
+                  </label>
+
+                  {/* Message textarea */}
+                  <label className="flex flex-col gap-1">
+                    <span className="font-bold text-[12px]">{t.emailModal.messageLabel}</span>
+                    <textarea
+                      required
+                      rows={4}
+                      disabled={mailStatus === 'sending'}
+                      value={mailMessage}
+                      onChange={(e) => setMailMessage(e.target.value)}
+                      placeholder={t.emailModal.messagePlaceholder}
+                      className="win98-sunken bg-white text-black text-[16px] min-[1032px]:text-[12.5px] leading-[1.4] px-2 py-1.5 w-full resize-y min-h-[96px] select-text focus:outline-none disabled:opacity-60"
+                    />
+                  </label>
+
+                  {mailStatus === 'error' && (
+                    <div
+                      role="alert"
+                      className="win98-sunken bg-[#fff1f0] text-[#991b1b] border border-[#b91c1c] px-2.5 py-1.5 text-[12px] leading-[1.35]"
+                    >
+                      {t.emailModal.errorText}
+                    </div>
+                  )}
+
+                  {/* Footer toolbar */}
+                  <div className="flex items-center justify-between flex-wrap gap-2 pt-1">
+                    <a
+                      href={GMAIL_COMPOSE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#000080] underline text-[12px] hover:text-[#1084d0] whitespace-nowrap"
+                    >
+                      {t.emailModal.gmailBtn}
+                    </a>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEmailModalOpen(false)}
+                        className="win98-btn px-3 h-[28px] text-[12px]"
+                      >
+                        {t.emailModal.closeBtn}
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={mailStatus === 'sending'}
+                        className="win98-btn win98-btn-default px-4 h-[28px] text-[12px] font-bold whitespace-nowrap disabled:opacity-65"
+                      >
+                        {mailStatus === 'sending' ? t.emailModal.sendingBtn : t.emailModal.sendBtn}
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              )}
             </div>
           </div>
         </div>
@@ -3689,14 +4069,14 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
         <div
           role="status"
           aria-live="polite"
-          aria-label={`Загрузка сайта ${bootProgress}%`}
+          aria-label={t.preloader.aria(bootProgress)}
           className={`fixed inset-0 z-[200] bg-[#080c09] flex items-center justify-center px-6 transition-opacity duration-300 ${
             bootFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
           }`}
         >
           <div className="w-[340px] max-w-[84vw] flex flex-col gap-2.5">
             <div className="flex items-center justify-between text-[13px] tracking-[0.02em]">
-              <span className="font-normal text-[#86efac]/90">Загрузка сайта...</span>
+              <span className="font-normal text-[#86efac]/90">{t.preloader.label}</span>
               <span className="font-bold tabular-nums text-[#4ade80]">{bootProgress}%</span>
             </div>
 
