@@ -65,7 +65,7 @@ interface WinState {
 const VIRTUAL_CRT_WIDTH = 460;
 const VIRTUAL_CRT_HEIGHT = 360;
 const CONTACT_EMAIL = 'vmemememev@gmail.com';
-const FORMSUBMIT_URL = 'https://formsubmit.co/ajax/vmemememev@gmail.com';
+const SEND_EMAIL_URL = '/api/send-email';
 const GMAIL_COMPOSE_URL =
   'https://mail.google.com/mail/?view=cm&fs=1&to=vmemememev@gmail.com&su=Website%20Inquiry';
 const MAILTO_URL = 'mailto:vmemememev@gmail.com?subject=Website%20Inquiry';
@@ -364,7 +364,7 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
 
     setMailStatus('sending');
     try {
-      const res = await fetch(FORMSUBMIT_URL, {
+      const res = await fetch(SEND_EMAIL_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -374,15 +374,12 @@ export const RetroComputerV2: React.FC<{ onSwitchVersion: () => void }> = ({
           name: trimmedName,
           email: trimmedEmail,
           message: trimmedMessage,
-          _replyto: trimmedEmail,
-          _subject: `Portfolio Inquiry from ${trimmedName}`,
-          _captcha: 'false',
-          _template: 'table',
-          _honey: mailHoney,
+          lang,
+          honey: mailHoney,
         }),
       });
       const data = await res.json().catch(() => null);
-      if (res.ok && (data?.success === true || data?.success === 'true')) {
+      if (res.ok && data?.ok === true) {
         setMailStatus('sent');
         setMailName('');
         setMailFrom('');
